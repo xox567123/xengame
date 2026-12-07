@@ -5,6 +5,7 @@ const express = require('express');
 const { ExpressPeerServer } = require('peer');
 const { createStore } = require('./scores');
 const { createPremiumStore } = require('./premium');
+const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
 
 const app = express();
 
@@ -80,6 +81,7 @@ app.delete('/admin/scores/:game', (req, res) => {
 
 // Premium codes: a visitor redeems a one-use code; the admin creates and manages codes.
 const premium = createPremiumStore(process.env.PREMIUM_FILE || 'premium.json');
+const feedback = createFeedbackStore(process.env.FEEDBACK_FILE || 'feedback.json');
 app.post('/premium/redeem', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
   const r = premium.redeem(parseBody(req).code);
@@ -100,11 +102,53 @@ app.delete('/admin/premium/codes/:code', (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 });
 
+// Complaints, suggestions and bug reports from the arcade page
+app.post('/feedback', plainText, (req, res) => {
+  if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
+  const r = feedback.submit(parseBody(req));
+  res.status(r.ok ? 200 : 400).json(r);
+});
+
+// Email a player when their feedback is resolved. Needs RESEND_API_KEY and MAIL_FROM set on Render.
+const MAIL_API = process.env.EMAIL_API_URL || 'https://api.resend.com/emails';
+async function sendEmail(to, subject, text) {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!key || !from) return { ok: false, error: 'Email is not set up yet (RESEND_API_KEY and MAIL_FROM on the server).' };
+  try {
+    const r = await fetch(MAIL_API, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject, text })
+    });
+    if (!r.ok) return { ok: false, error: 'The email service replied ' + r.status + '.' };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Could not reach the email service.' };
+  }
+}
+function resolvedEmail(item) {
+  const label = FEEDBACK_TYPES[item.type] || 'feedback';
+  const quoted = item.message.length > 500 ? item.message.slice(0, 500) + '…' : item.message;
+  return {
+    subject: 'Your ' + label + ' was resolved',
+    text: 'Hi ' + item.name + ',\n\nThanks for your ' + label + '. We have marked it as resolved.\n\nWhat you sent:\n"' + quoted + '"\n\nThanks for helping make XEN GAMES better.\n\n— XEN GAMES'
+  };
+}
+
 // All admin actions go through here. The key is inside the message body.
-app.post('/admin', plainText, (req, res) => {
+app.post('/admin', plainText, async (req, res) => {
   const b = parseBody(req);
   if (!ADMIN_KEY || b.key !== ADMIN_KEY) return res.status(401).json({ ok: false, error: 'not allowed' });
   switch (b.action) {
+    case 'listFeedback': return res.json(feedback.list());
+    case 'resolveFeedback': {
+      const r = feedback.resolve(b.id);
+      if (!r.ok) return res.status(400).json(r);
+      const mail = resolvedEmail(r.item);
+      const sent = await sendEmail(r.item.email, mail.subject, mail.text);
+      return res.json({ ok: true, emailed: sent.ok, emailError: sent.error || null });
+    }
     case 'listCodes': return res.json(premium.list());
     case 'createCode': { const r = premium.create(b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'deleteCode': { const r = premium.remove(b.code); return res.status(r.ok ? 200 : 400).json(r); }

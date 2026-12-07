@@ -3952,7 +3952,7 @@ updatePremBtn();
 
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
-function updateAdminBtn(){const b=$('admPremBtn');if(b)b.style.display=getNick()===ADMIN_NICK?'inline-block':'none'}
+function updateAdminBtn(){const show=getNick()===ADMIN_NICK?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
   if(!admKey){admKey=prompt('Admin key (kept only until you reload this page):');if(!admKey)throw new Error('Cancelled.')}
@@ -3995,6 +3995,38 @@ $('admPremClose').onclick=()=>admOv.style.display='none';
 document.querySelectorAll('#admPremOv [data-days]').forEach(b=>b.onclick=()=>admCreate(+b.dataset.days));
 updateAdminBtn();
 
-
-
-
+/* ===== FEEDBACK: complaints, suggestions and bug reports ===== */
+$('fbName').value=getNick();
+$('fbSend').onclick=sendFeedback;
+async function sendFeedback(){
+  const st=$('fbStatus');
+  const body={type:$('fbType').value,name:$('fbName').value.trim(),email:$('fbEmail').value.trim(),message:$('fbMsg').value.trim()};
+  st.textContent='Sending…';
+  try{
+    const r=await fetch(SCORE_API+'/feedback',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){st.textContent=j.error||'Could not send. Try again.';return}
+    st.textContent='Thanks! We got your message.';
+    $('fbMsg').value='';
+  }catch(e){st.textContent='Could not reach the server. Try again in a minute.'}
+}
+// Admin: read the inbox and mark items resolved (the player gets an email when you do)
+$('admFbBtn').onclick=()=>{$('admFbOv').style.display='flex';$('admFbNote').textContent='';loadFbInbox()};
+$('admFbClose').onclick=()=>$('admFbOv').style.display='none';
+async function loadFbInbox(){
+  const list=$('admFbList');list.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const rows=await admCall('listFeedback');
+    if(!rows.length){list.innerHTML='<p class="muted">No feedback yet.</p>';return}
+    list.innerHTML='<table class="lbt"><tr><th>Date</th><th>Type</th><th>Username</th><th>Email</th><th>Message</th><th></th></tr>'+rows.map(x=>'<tr><td>'+new Date(x.created).toLocaleDateString()+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td style="max-width:260px;white-space:pre-wrap">'+esc(x.message)+'</td><td>'+(x.status==='resolved'?'Resolved':'<button class="fbRes" data-id="'+esc(x.id)+'" style="padding:4px 8px">Mark resolved</button>')+'</td></tr>').join('')+'</table>';
+    list.querySelectorAll('.fbRes').forEach(b=>b.onclick=()=>resolveFb(b.dataset.id));
+  }catch(e){list.innerHTML='';$('admFbNote').textContent=e.message}
+}
+async function resolveFb(id){
+  $('admFbNote').textContent='Saving…';
+  try{
+    const j=await admCall('resolveFeedback',{id});
+    $('admFbNote').textContent=j.emailed?'Marked resolved and emailed the player.':'Marked resolved. Email not sent: '+(j.emailError||'unknown error');
+    loadFbInbox();
+  }catch(e){$('admFbNote').textContent=e.message}
+}

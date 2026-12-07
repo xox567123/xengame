@@ -39,6 +39,14 @@ main{max-width:1120px;margin:8px auto 60px;padding:16px 20px}
 .badge{position:absolute;top:10px;left:10px;background:var(--hot);color:#fff;font:800 10px system-ui;letter-spacing:.1em;padding:3px 8px;border-radius:6px}
 .lbBtn{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#0e1526;cursor:pointer;font-size:17px;line-height:32px;padding:0;text-align:center}
 .lbBtn:hover{background:#1d2a48;border-color:#ffffff40}
+.fb{max-width:1120px;margin:24px auto 0;padding:0 20px}
+.fbcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fbrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.fbcard input,.fbcard select,.fbcard textarea{background:#0c1225;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:14px system-ui}
+.fbcard textarea{width:100%;resize:vertical}
+.fbnote{color:var(--muted);font-size:12px;margin:4px 0 10px}
+#fbSend{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071018;border:0;border-radius:10px;padding:10px 20px;font:800 14px system-ui;cursor:pointer}
+#fbStatus{color:var(--muted);font-size:14px}
 footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 #player{position:fixed;inset:0;z-index:20;background:#05070c;display:none;flex-direction:column}
 #ptop{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0a0f1c}
@@ -126,6 +134,19 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 <h2 id="heroTitle"></h2><p id="heroDesc"></p><button class="play">▶ PLAY NOW</button>
 </div></div>
 <main><div class="sec">All Games</div><div class="grid" id="grid"></div></main>
+<section class="fb" id="feedbackBox">
+<h2 class="sec" style="margin:0 0 10px">Feedback</h2>
+<div class="fbcard">
+ <div class="fbrow">
+  <select id="fbType" aria-label="Type"><option value="complaint">Complaint</option><option value="suggestion">Suggestion</option><option value="bug">Bug report</option></select>
+  <input id="fbName" maxlength="24" placeholder="Your username" aria-label="Username" style="flex:1;min-width:140px">
+  <input id="fbEmail" type="email" maxlength="200" placeholder="Your email" aria-label="Email" style="flex:1;min-width:180px">
+ </div>
+ <textarea id="fbMsg" maxlength="1000" rows="4" placeholder="What's on your mind?" aria-label="Message"></textarea>
+ <p class="fbnote">Your email is only used to tell you when we've resolved your message. Admins can see your username and email.</p>
+ <div class="fbrow" style="margin-bottom:0"><button id="fbSend">Send</button><span id="fbStatus"></span></div>
+</div>
+</section>
 <footer><div>Blain is gay</div><div id="count"></div></footer>
 </div>
 
@@ -170,6 +191,7 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <p class="err" id="premMsg"></p>
 <div class="row"><button class="mbtn" id="premGo">REDEEM</button><button class="mbtn ghost" id="premClose">Close</button></div>
 <div class="row"><button class="mbtn ghost" id="admPremBtn" style="display:none">🛠 Manage premium codes</button></div>
+<div class="row"><button class="mbtn ghost" id="admFbBtn" style="display:none">📬 Feedback inbox</button></div>
 <div class="row"><button class="mbtn danger" id="premCancel" style="display:none;background:#ff4d6d;color:#fff">Cancel plan</button></div>
 </div></div>
 
@@ -186,6 +208,12 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 </div></div>
 
 <!-- leaderboard popup -->
+<div class="modal" id="admFbOv"><div class="mbox wide">
+<div class="lbHead"><h2>📬 Feedback inbox</h2><button id="admFbClose">✕ Close</button></div>
+<p id="admFbNote" class="err"></p>
+<div id="admFbList" style="max-height:440px;overflow:auto"></div>
+</div></div>
+
 <div class="modal" id="lbOv"><div class="mbox wide">
 <div class="lbHead"><h2 id="lbTitle">Leaderboard</h2><button id="lbClose">✕ Close</button></div>
 <div id="lbBody"></div>

@@ -181,7 +181,7 @@ reg({id:'rpg',name:'Crypt Crawler',genre:'Roguelite RPG',emoji:'⚔️',tag:'rpg
  }});
 
 /* ---- 3. SNAKE: Neon Snake ---- */
-reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#071016',
+reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
  desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food; speed climbs as you grow.',
  thumb(g){g.fillStyle='#071016';g.fillRect(0,0,900,560);g.strokeStyle='#39e6c3';g.lineWidth=26;g.lineJoin='round';g.lineCap='round';g.beginPath();g.moveTo(180,420);g.lineTo(180,250);g.lineTo(420,250);g.lineTo(420,140);g.lineTo(640,140);g.stroke();g.fillStyle='#ff4d6d';g.beginPath();g.arc(760,360,24,0,TAU);g.fill()},
  make(api){const GS=28,CW=Math.floor(W/GS),CH=Math.floor(H/GS),OX=(W-CW*GS)/2,OY=(H-CH*GS)/2;
@@ -194,9 +194,12 @@ reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#
   this.update=dt=>{acc+=dt;const iv=1/speed;if(acc<iv)return;acc-=iv;dir=ndir;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
    if(h[0]<0||h[1]<0||h[0]>=CW||h[1]>=CH||snake.some(s=>s[0]===h[0]&&s[1]===h[1])){noise(.3,.15,500,80);api.over('GAME OVER','Length '+snake.length,'Score '+api.getScore());return}
    snake.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){api.add(10);gro+=2;speed=Math.min(20,8+snake.length*.25);place();beep(700+snake.length*8,.08,'square',.05,1100)}else if(gro>0)gro--;else snake.pop()};
-  this.render=g=>{g.strokeStyle='#0e1d26';g.lineWidth=1;for(let x=0;x<=CW;x++){g.beginPath();g.moveTo(OX+x*GS,OY);g.lineTo(OX+x*GS,OY+CH*GS);g.stroke()}for(let y=0;y<=CH;y++){g.beginPath();g.moveTo(OX,OY+y*GS);g.lineTo(OX+CW*GS,OY+y*GS);g.stroke()}
-   const fp=.5+.5*Math.sin(performance.now()/150);g.save();g.shadowColor='#ff4d6d';g.shadowBlur=20;g.fillStyle='#ff4d6d';g.beginPath();g.arc(OX+food[0]*GS+GS/2,OY+food[1]*GS+GS/2,GS/2-4+fp*2,0,TAU);g.fill();g.restore();
-   snake.forEach((s,i)=>{const t=1-i/snake.length;g.fillStyle='rgba(57,230,195,'+(.25+t*.75)+')';if(i===0){g.save();g.shadowColor='#39e6c3';g.shadowBlur=16}rnd(OX+s[0]*GS+2,OY+s[1]*GS+2,GS-4,GS-4,6);g.fill();if(i===0)g.restore()})};
+  this.render=g=>{
+    // Bright grid and border so the walls and the play area are easy to see
+    g.strokeStyle='#2c6b7d';g.lineWidth=1;for(let x=0;x<=CW;x++){g.beginPath();g.moveTo(OX+x*GS,OY);g.lineTo(OX+x*GS,OY+CH*GS);g.stroke()}for(let y=0;y<=CH;y++){g.beginPath();g.moveTo(OX,OY+y*GS);g.lineTo(OX+CW*GS,OY+y*GS);g.stroke()}
+    g.save();g.strokeStyle='#39ffd0';g.lineWidth=5;g.shadowColor='#39ffd0';g.shadowBlur=14;g.strokeRect(OX-2,OY-2,CW*GS+4,CH*GS+4);g.restore();
+    const fp=.5+.5*Math.sin(performance.now()/150);g.save();g.shadowColor='#ff4d6d';g.shadowBlur=22;g.fillStyle='#ff4d6d';g.beginPath();g.arc(OX+food[0]*GS+GS/2,OY+food[1]*GS+GS/2,GS/2-4+fp*2,0,TAU);g.fill();g.restore();
+    snake.forEach((s,i)=>{const t=1-i/snake.length;g.fillStyle='rgba(120,255,230,'+(.45+t*.55)+')';if(i===0){g.save();g.shadowColor='#b8fff0';g.shadowBlur=18}rnd(OX+s[0]*GS+2,OY+s[1]*GS+2,GS-4,GS-4,6);g.fill();if(i===0)g.restore()})};
  }});
 
 /* ---- 4. BREAKOUT: Brick Storm ---- */

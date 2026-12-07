@@ -58,6 +58,13 @@ app.delete('/admin/scores/:game/:name', (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ ok: false, error: 'not allowed' });
   res.json(store.remove(req.params.game, req.params.name));
 });
+// Admin: add or update a player's score on a board
+app.post('/admin/scores', (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ ok: false, error: 'not allowed' });
+  const b = req.body || {};
+  const r = store.submit(b.game, b.name, b.score);
+  res.status(r.ok ? 200 : 400).json(r);
+});
 app.delete('/admin/scores/:game', (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ ok: false, error: 'not allowed' });
   res.json(store.clear(req.params.game));

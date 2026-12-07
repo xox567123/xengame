@@ -24,6 +24,14 @@ app.use((err, req, res, next) => {
   res.status(err.status || 400).json({ ok: false, error: 'bad request' });
 });
 
+// Browsers send plain-text requests without a permission check, which avoids the CORS
+// "could not reach" failures. The arcade sends JSON inside a text/plain body.
+const plainText = express.text({ type: 'text/plain', limit: '2kb' });
+function parseBody(req) {
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (e) { return {}; } }
+  return req.body || {};
+}
+
 // Simple rate limit: 60 score submissions per minute per visitor
 const hits = new Map();
 function limited(req) {
@@ -44,9 +52,9 @@ app.get('/scores/:game', (req, res) => {
   res.json(store.top(req.params.game, n));
 });
 
-app.post('/scores', (req, res) => {
+app.post('/scores', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
-  const b = req.body || {};
+  const b = parseBody(req);
   const r = store.submit(b.game, b.name, b.score);
   res.status(r.ok ? 200 : 400).json(r);
 });
@@ -72,9 +80,9 @@ app.delete('/admin/scores/:game', (req, res) => {
 
 // Premium codes: a visitor redeems a one-use code; the admin creates and manages codes.
 const premium = createPremiumStore(process.env.PREMIUM_FILE || 'premium.json');
-app.post('/premium/redeem', (req, res) => {
+app.post('/premium/redeem', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
-  const r = premium.redeem((req.body || {}).code);
+  const r = premium.redeem(parseBody(req).code);
   res.status(r.ok ? 200 : 400).json(r);
 });
 app.get('/admin/premium/codes', (req, res) => {
@@ -90,6 +98,21 @@ app.delete('/admin/premium/codes/:code', (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ ok: false, error: 'not allowed' });
   const r = premium.remove(req.params.code);
   res.status(r.ok ? 200 : 400).json(r);
+});
+
+// All admin actions go through here. The key is inside the message body.
+app.post('/admin', plainText, (req, res) => {
+  const b = parseBody(req);
+  if (!ADMIN_KEY || b.key !== ADMIN_KEY) return res.status(401).json({ ok: false, error: 'not allowed' });
+  switch (b.action) {
+    case 'listCodes': return res.json(premium.list());
+    case 'createCode': { const r = premium.create(b.days); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'deleteCode': { const r = premium.remove(b.code); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'addScore': { const r = store.submit(b.game, b.name, b.score); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'removeScore': return res.json(store.remove(b.game, b.name));
+    case 'clearScores': return res.json(store.clear(b.game));
+    default: return res.status(400).json({ ok: false, error: 'unknown action' });
+  }
 });
 
 const port = process.env.PORT || 9000;

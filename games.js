@@ -26,7 +26,7 @@ const TEMP_CODE_ENDS=Date.parse('2026-12-11T23:59:59');
 async function redeemPremium(code){
   if(String(code||'').trim()===TEMP_CODE&&Date.now()<TEMP_CODE_ENDS){addPremiumDays(7);return{ok:true,days:7}}
   try{
-    const r=await fetch(SCORE_API+'/premium/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const r=await fetch(SCORE_API+'/premium/redeem',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)return{ok:false,error:j.error||'That code isn’t right.'};
     addPremiumDays(j.days);return{ok:true,days:j.days};
@@ -37,7 +37,7 @@ const SCORE_API='https://xen-games.onrender.com';
 function getNick(){try{return localStorage.getItem('xen_nick')||''}catch(e){return ''}}
 function setNick(n){try{localStorage.setItem('xen_nick',n)}catch(e){}}
 function submitScore(id,s){const nick=getNick();s=Math.floor(+s||0);if(!id||!nick||s<=0)return;
-  fetch(SCORE_API+'/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:id,name:nick,score:s})}).catch(()=>{})}
+  fetch(SCORE_API+'/scores',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({game:id,name:nick,score:s})}).catch(()=>{})}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data;if(d&&typeof d.xenScore==='number'&&cur&&cur.iframe)submitScore(cur.id,d.xenScore)});
 const bestKey=id=>'xen_best_'+id,getBest=id=>+(localStorage.getItem(bestKey(id))||0),setBest=(id,v)=>localStorage.setItem(bestKey(id),v);
 
@@ -3904,7 +3904,7 @@ async function adminAddScore(game){
   if(!Number.isFinite(score)||score<0){msg.textContent='Enter a score of 0 or more.';return}
   msg.textContent='Saving…';
   try{
-    const j=await admCall('POST','/admin/scores',{game:game.id,name,score});
+    const j=await admCall('addScore',{game:game.id,name,score});
     await openLeaderboard(game);
     const m=$('lbAddMsg');if(m)m.textContent='Saved. '+name+'’s best on this board is now '+j.best+'.';
   }catch(e){msg.textContent=e.message}
@@ -3912,14 +3912,11 @@ async function adminAddScore(game){
 /* Admin tools: only shown to the admin nickname. The key is asked for each time and never stored in this file. */
 const ADMIN_NICK='admin18843130';
 async function adminDelete(game,name){
-  const key=prompt(name?'Admin key to remove "'+name+'":':'Admin key to clear the whole '+game.name+' board:');
-  if(!key)return;
   if(!name&&!confirm('Clear every score on '+game.name+'? This cannot be undone.'))return;
-  const url=SCORE_API+'/admin/scores/'+encodeURIComponent(game.id)+(name?'/'+encodeURIComponent(name):'');
-  try{const r=await fetch(url,{method:'DELETE',headers:{'x-admin-key':key}});
-    if(!r.ok)throw new Error(r.status);
+  try{
+    if(name)await admCall('removeScore',{game:game.id,name});else await admCall('clearScores',{game:game.id});
     openLeaderboard(game);
-  }catch(e){alert('Could not remove. Check the admin key, and that the server has been updated.')}
+  }catch(e){alert(e.message)}
 }
 updateNickBtn();
 // Ask for a nickname only once the arcade is opened (not on the worksheet front page)
@@ -3952,16 +3949,16 @@ updatePremBtn();
 let admKey=null;
 function updateAdminBtn(){const b=$('admPremBtn');if(b)b.style.display=getNick()===ADMIN_NICK?'inline-block':'none'}
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
-async function admCall(method,path,body){
+async function admCall(action,data){
   if(!admKey){admKey=prompt('Admin key (kept only until you reload this page):');if(!admKey)throw new Error('Cancelled.')}
-  const headers={'x-admin-key':admKey};if(body)headers['Content-Type']='application/json';
-  const opts={method,headers,body:body?JSON.stringify(body):undefined};
+  // Sent as a plain-text POST so the browser needs no permission check; the key rides inside the message
+  const opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({key:admKey,action},data||{}))};
   let r;
-  try{r=await fetch(SCORE_API+path,opts)}
+  try{r=await fetch(SCORE_API+'/admin',opts)}
   catch(e){
     // Free Render servers sleep when idle and can take a minute to wake; retry once before giving up
     await new Promise(z=>setTimeout(z,4000));
-    try{r=await fetch(SCORE_API+path,opts)}
+    try{r=await fetch(SCORE_API+'/admin',opts)}
     catch(e2){throw new Error('Could not reach the server. Free Render servers sleep when idle. Wait about a minute and try again.')}
   }
   const j=await r.json().catch(()=>({}));
@@ -3973,7 +3970,7 @@ const admOv=$('admPremOv'),admList=$('admList'),admErr=$('admErr'),admNew=$('adm
 function openAdmin(){admOv.style.display='flex';admErr.textContent='';admNew.textContent='';admRefresh()}
 async function admRefresh(){
   admList.innerHTML='<p class="muted">Loading…</p>';
-  try{const rows=await admCall('GET','/admin/premium/codes');
+  try{const rows=await admCall('listCodes');
     if(!rows.length){admList.innerHTML='<p class="muted">No codes yet.</p>';return}
     admList.innerHTML='<table class="lbt"><tr><th>Code</th><th>Length</th><th>Status</th><th></th></tr>'+rows.map(x=>'<tr><td style="font-family:ui-monospace,monospace">'+esc(x.code)+'</td><td>'+esc(x.label)+'</td><td>'+(x.used?'Used '+new Date(x.usedAt).toLocaleDateString():'Unused')+'</td><td>'+(x.used?'':'<button class="admDel" data-code="'+esc(x.code)+'" style="padding:4px 8px">Delete</button>')+'</td></tr>').join('')+'</table>';
     admList.querySelectorAll('.admDel').forEach(b=>b.onclick=()=>admDelete(b.dataset.code));
@@ -3981,12 +3978,12 @@ async function admRefresh(){
 }
 async function admCreate(days){
   admErr.textContent='';admNew.textContent='Making code…';
-  try{const j=await admCall('POST','/admin/premium/codes',{days});admNew.textContent=j.code;admErr.textContent=j.label+' code. It works once.';admRefresh()}
+  try{const j=await admCall('createCode',{days});admNew.textContent=j.code;admErr.textContent=j.label+' code. It works once.';admRefresh()}
   catch(e){admNew.textContent='';admErr.textContent=e.message}
 }
 async function admDelete(code){
   if(!confirm('Delete unused code '+code+'?'))return;
-  try{await admCall('DELETE','/admin/premium/codes/'+encodeURIComponent(code));admRefresh()}catch(e){admErr.textContent=e.message}
+  try{await admCall('deleteCode',{code});admRefresh()}catch(e){admErr.textContent=e.message}
 }
 $('admPremBtn').onclick=openAdmin;
 $('admPremClose').onclick=()=>admOv.style.display='none';

@@ -125,7 +125,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 <div class="logo">XEN<b>·</b>GAMES</div><div class="tag">Arcade</div>
 <div class="spacer"></div>
 <button id="premBtn">⭐ Redeem premium</button>
-<button id="nickBtn">👤 Set nickname</button>
+<button id="nickBtn">👤 Log in</button>
 <input id="search" placeholder="Search games…" autocomplete="off">
 </div>
 <div class="filters" id="filters"></div>
@@ -175,14 +175,6 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 </div></div>
 
 <!-- nickname popup (shown until a nickname is set) -->
-<div class="modal" id="nickOv"><div class="mbox">
-<h2>Welcome to XEN GAMES</h2>
-<p>Pick a nickname. It shows on the leaderboards next to your scores.</p>
-<input id="nickIn" maxlength="16" placeholder="Your nickname" autocomplete="off">
-<p class="err" id="nickErr"></p>
-<div class="row"><button class="mbtn" id="nickOk">LET'S PLAY</button><button class="mbtn ghost" id="nickCancel">Cancel</button></div>
-</div></div>
-
 <!-- premium popup: sign in, redeem codes, and owner tools -->
 <div class="modal" id="premOv"><div class="mbox">
 <h2>⭐ Premium</h2>
@@ -231,11 +223,11 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <p id="admAccNote" class="err"></p>
 <h2 style="font-size:16px;margin-top:6px">Accounts</h2>
 <div id="admAccList" style="max-height:260px;overflow:auto"></div>
-<h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
+<div id="blockSection" style="display:none"><h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
 <p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
 <div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
 <div id="blockList"></div>
-</div></div>
+</div></div></div>
 
 <div class="modal" id="lbOv"><div class="mbox wide">
 <div class="lbHead"><h2 id="lbTitle">Leaderboard</h2><button id="lbClose">✕ Close</button></div>

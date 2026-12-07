@@ -69,7 +69,10 @@ app.get('/scores/:game', (req, res) => {
 app.post('/scores', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
   const b = parseBody(req);
-  const r = store.submit(b.game, b.name, b.score);
+  // Scores are saved under the signed-in account's name, so nobody can post as someone else
+  const who = accounts.sessionAccount(b.token);
+  if (!who) return res.status(401).json({ ok: false, error: 'Sign in to save scores.' });
+  const r = store.submit(b.game, who.account.username, b.score);
   res.status(r.ok ? 200 : 400).json(r);
 });
 
@@ -120,7 +123,7 @@ app.post('/account/login', plainText, (req, res) => {
 app.post('/account/status', plainText, (req, res) => {
   const who = accounts.sessionAccount(parseBody(req).token);
   if (!who) return res.status(401).json({ ok: false, error: 'Not signed in.' });
-  res.json({ ok: true, owner: who.owner, account: who.account });
+  res.json({ ok: true, owner: who.owner, admin: who.admin, account: who.account });
 });
 app.post('/account/logout', plainText, (req, res) => {
   res.json(accounts.logout(parseBody(req).token));
@@ -182,8 +185,16 @@ function resolvedEmail(item) {
 // All admin actions go through here. The key is inside the message body.
 app.post('/admin', plainText, async (req, res) => {
   const b = parseBody(req);
-  if (!ADMIN_KEY || b.key !== ADMIN_KEY) return res.status(401).json({ ok: false, error: 'not allowed' });
+  // The owner can use the admin key or the owner's signed-in session; admins use their session
+  const who = b.token ? accounts.sessionAccount(b.token) : null;
+  const isOwner = (!!ADMIN_KEY && b.key === ADMIN_KEY) || !!(who && who.owner);
+  const isAdmin = isOwner || !!(who && who.admin);
+  if (!isAdmin) return res.status(401).json({ ok: false, error: 'not allowed' });
+  const ownerOnly = ['blockIp', 'unblockIp', 'listBlocks', 'setAdmin'];
+  if (ownerOnly.includes(b.action) && !isOwner) return res.status(403).json({ ok: false, error: 'Only the owner can do that.' });
   switch (b.action) {
+    case 'setAdmin': { const r = accounts.setAdmin(b.username, b.on); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'grantPremium': { const r = accounts.grantPremium(b.username, b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'listFeedback': return res.json(feedback.list());
     case 'listAccounts': return res.json(accounts.listAccounts());
     case 'revokePremium': { const r = accounts.revokePremium(b.username); return res.status(r.ok ? 200 : 400).json(r); }

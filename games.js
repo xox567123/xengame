@@ -23,8 +23,9 @@ function durLabel(d){return {1:'1 day',7:'1 week',30:'1 month',180:'6 months',36
 function sessionToken(){try{return localStorage.getItem('xen_token')||''}catch(e){return ''}}
 function signedInAs(){try{return localStorage.getItem('xen_user')||''}catch(e){return ''}}
 function isOwner(){try{return localStorage.getItem('xen_owner')==='1'}catch(e){return false}}
-function saveSession(token,username,owner,until){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0))}catch(e){}}
-function clearSession(){try{['xen_token','xen_user','xen_owner','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
+function isAdminUser(){try{return localStorage.getItem('xen_admin')==='1'}catch(e){return false}}
+function saveSession(token,username,owner,until,admin){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0));localStorage.setItem('xen_admin',admin?'1':'')}catch(e){}}
+function clearSession(){try{['xen_token','xen_user','xen_owner','xen_admin','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
 // Temporary access code for school use: 3130 gives 7 days of premium on this device only. It stops after TEMP_CODE_ENDS.
 const TEMP_CODE='3130';
 const TEMP_CODE_ENDS=Date.parse('2026-12-11T23:59:59');
@@ -40,17 +41,18 @@ async function refreshSession(){
   try{
     const r=await postPlain('/account/status',{token:t});
     if(!r.ok){clearSession()}
-    else saveSession(t,r.j.account.username,r.j.owner,r.j.account.premiumUntil);
+    else saveSession(t,r.j.account.username,r.j.owner,r.j.account.premiumUntil,r.j.admin);
   }catch(e){/* offline: keep what we had */}
   renderCards();updatePremBtn();updateAdminBtn();refreshAuthUI();
 }
 
 // ===== SCORES (leaderboards) =====
 const SCORE_API='https://xen-games.onrender.com';
-function getNick(){try{return localStorage.getItem('xen_nick')||''}catch(e){return ''}}
-function setNick(n){try{localStorage.setItem('xen_nick',n)}catch(e){}}
-function submitScore(id,s){const nick=getNick();s=Math.floor(+s||0);if(!id||!nick||s<=0)return;
-  fetch(SCORE_API+'/scores',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({game:id,name:nick,score:s})}).catch(()=>{})}
+// Your nickname is your account username
+function getNick(){return signedInAs()}
+
+function submitScore(id,s){const t=sessionToken();s=Math.floor(+s||0);if(!id||!t||s<=0)return;
+  fetch(SCORE_API+'/scores',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({game:id,score:s,token:t})}).catch(()=>{})}
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data;if(d&&typeof d.xenScore==='number'&&cur&&cur.iframe)submitScore(cur.id,d.xenScore)});
 const bestKey=id=>'xen_best_'+id,getBest=id=>+(localStorage.getItem(bestKey(id))||0),setBest=(id,v)=>localStorage.setItem(bestKey(id),v);
 
@@ -3877,16 +3879,8 @@ renderCards();
 
 /* ===== NICKNAMES & LEADERBOARDS ===== */
 const NICK_RE=/^[A-Za-z0-9 _.\-!]{1,16}$/;
-const nickOv=$('nickOv'),nickIn=$('nickIn'),nickErr=$('nickErr');
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function updateNickBtn(){$('nickBtn').textContent='👤 '+(getNick()||'Set nickname');if(typeof updateAdminBtn==='function')updateAdminBtn()}
-function askNick(first){nickOv.style.display='flex';nickIn.value=getNick();nickErr.textContent='';$('nickCancel').style.display=(!first&&getNick())?'':'none';setTimeout(()=>nickIn.focus(),50)}
-function confirmNick(){const v=nickIn.value.trim();if(!NICK_RE.test(v)){nickErr.textContent='Use 1–16 letters, numbers, spaces, or _ . - !';return}
-  setNick(v);nickOv.style.display='none';updateNickBtn()}
-$('nickOk').onclick=confirmNick;
-$('nickCancel').onclick=()=>{if(getNick())nickOv.style.display='none'};
-nickIn.addEventListener('keydown',e=>{if(e.key==='Enter')confirmNick()});
-$('nickBtn').onclick=()=>askNick(false);
+function updateNickBtn(){$('nickBtn').textContent='👤 '+(signedInAs()||'Log in');if(typeof updateAdminBtn==='function')updateAdminBtn()}
 const lbOv=$('lbOv'),lbBody=$('lbBody'),lbTitle=$('lbTitle');
 $('lbClose').onclick=()=>lbOv.style.display='none';
 async function openLeaderboard(game){
@@ -3894,7 +3888,7 @@ async function openLeaderboard(game){
   try{const r=await fetch(SCORE_API+'/scores/'+encodeURIComponent(game.id)+'?n=10');if(!r.ok)throw new Error(r.status);
     const rows=await r.json();
     const me=getNick();
-    const isAdmin=isOwner();
+    const isAdmin=isAdminUser();
     const table=rows.length
       ?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'
       :'<p class="muted">No scores yet. Be the first!</p>';
@@ -3937,7 +3931,7 @@ async function adminDelete(game,name){
 }
 updateNickBtn();
 // Ask for a nickname only once the arcade is opened (not on the worksheet front page)
-window.onArcadeOpen=()=>{if(!getNick())askNick(true)};
+
 
 /* ===== PREMIUM POPUP: sign in, redeem codes ===== */
 const premOv=$('premOv'),premIn=$('premIn'),premMsg=$('premMsg');
@@ -3948,7 +3942,8 @@ function refreshAuthUI(){
   $('signedBox').style.display=who?'':'none';
   $('codeBox').style.display=who?'':'none';
   $('whoName').textContent=who;
-  $('admAccBtn').style.display=isOwner()?'inline-block':'none';
+  $('admAccBtn').style.display=isAdminUser()?'inline-block':'none';
+  $('blockSection').style.display=isOwner()?'':'none';
 }
 function openRedeem(gameName){
   premOv.style.display='flex';
@@ -3965,11 +3960,11 @@ async function authDo(path){
     const r=await postPlain(path,{username:user,password:pass,localPremiumUntil:premiumUntil()});
     if(!r.ok){premMsg.textContent=r.j.error||'Could not sign in.';return}
     const a=r.j.account;
-    saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil);
+    saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil,r.j.owner||r.j.admin);
     $('authPass').value='';
     premMsg.textContent='Signed in as '+a.username+'.';
     refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
-    if(getNick()!==a.username)setNick(a.username);updateNickBtn();
+    updateNickBtn();
   }catch(e){premMsg.textContent='Could not reach the server. Try again in a minute.'}
 }
 $('logBtn').onclick=()=>authDo('/account/login');
@@ -4009,15 +4004,33 @@ async function loadAccounts(){
   const box=$('admAccList');box.innerHTML='<p class="muted">Loading…</p>';
   try{
     const rows=await admCall('listAccounts');
+    const me=isOwner();
     box.innerHTML=rows.length
-      ?'<table class="lbt"><tr><th>Username</th><th>Premium until</th><th>Last IP</th><th></th></tr>'+rows.map(x=>'<tr><td>'+esc(x.username)+'</td><td>'+(x.premiumUntil>Date.now()?new Date(x.premiumUntil).toLocaleDateString():'none')+'</td><td>'+esc(x.lastIp||'-')+'</td><td>'+(x.premiumUntil>Date.now()?'<button class="accRev" data-u="'+esc(x.username)+'" style="padding:4px 8px">Revoke premium</button>':'')+'</td></tr>').join('')+'</table>'
+      ?'<table class="lbt"><tr><th>Username</th><th>Premium until</th><th>Admin</th><th>Last IP</th><th>Actions</th></tr>'+rows.map(x=>{
+          const has=x.premiumUntil>Date.now();
+          const grant='<select class="accDays" data-u="'+esc(x.username)+'" style="padding:3px"><option value="1">1 day</option><option value="7">1 week</option><option value="30">1 month</option><option value="180">6 months</option><option value="365">1 year</option></select> <button class="accGrant" data-u="'+esc(x.username)+'" style="padding:4px 8px">Grant</button>';
+          const rev=has?' <button class="accRev" data-u="'+esc(x.username)+'" style="padding:4px 8px">Revoke premium</button>':'';
+          const adm=(me&&!x.owner)?' <button class="accAdm" data-u="'+esc(x.username)+'" data-on="'+(x.isAdmin?'0':'1')+'" style="padding:4px 8px">'+(x.isAdmin?'Remove admin':'Make admin')+'</button>':'';
+          return '<tr><td>'+esc(x.username)+(x.owner?' (owner)':'')+'</td><td>'+(has?new Date(x.premiumUntil).toLocaleDateString():'none')+'</td><td>'+(x.isAdmin?'Yes':'-')+'</td><td>'+esc(x.lastIp||'-')+'</td><td style="white-space:nowrap">'+grant+rev+adm+'</td></tr>';
+        }).join('')+'</table>'
       :'<p class="muted">No accounts yet.</p>';
+    box.querySelectorAll('.accGrant').forEach(b=>b.onclick=()=>grantAcc(b.dataset.u,box.querySelector('.accDays[data-u="'+b.dataset.u+'"]').value));
     box.querySelectorAll('.accRev').forEach(b=>b.onclick=()=>revokeAcc(b.dataset.u));
+    box.querySelectorAll('.accAdm').forEach(b=>b.onclick=()=>setAdminAcc(b.dataset.u,b.dataset.on==='1'));
   }catch(e){box.innerHTML='';$('admAccNote').textContent=e.message}
+}
+async function grantAcc(u,days){
+  try{await admCall('grantPremium',{username:u,days:+days});$('admAccNote').textContent='Premium granted to '+u+'.';loadAccounts()}
+  catch(e){$('admAccNote').textContent=e.message}
 }
 async function revokeAcc(u){
   if(!confirm('Revoke premium for '+u+'?'))return;
   try{await admCall('revokePremium',{username:u});$('admAccNote').textContent='Premium revoked for '+u+'.';loadAccounts()}
+  catch(e){$('admAccNote').textContent=e.message}
+}
+async function setAdminAcc(u,on){
+  if(!confirm((on?'Make ':'Remove admin from ')+u+(on?' an admin?':'?')))return;
+  try{await admCall('setAdmin',{username:u,on});$('admAccNote').textContent=(on?'Made ':'Removed admin from ')+u+'.';loadAccounts()}
   catch(e){$('admAccNote').textContent=e.message}
 }
 async function loadBlocks(){
@@ -4036,12 +4049,16 @@ async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}ca
 
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
-function updateAdminBtn(){const show=isOwner()?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
+function updateAdminBtn(){const show=isAdminUser()?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
-  if(!admKey){admKey=prompt('Admin key (kept only until you reload this page):');if(!admKey)throw new Error('Cancelled.')}
-  // Sent as a plain-text POST so the browser needs no permission check; the key rides inside the message
-  const opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({key:admKey,action},data||{}))};
+  // Signed-in admins (and the owner) use their session. Anyone else types the admin key.
+  const useSession=!!(sessionToken()&&isAdminUser());
+  if(!useSession){
+    if(!admKey){admKey=prompt('Admin key (kept only until you reload this page):');if(!admKey)throw new Error('Cancelled.')}
+  }
+  const auth=useSession?{token:sessionToken()}:{key:admKey};
+  const opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign(auth,{action},data||{}))};
   let r;
   try{r=await fetch(SCORE_API+'/admin',opts)}
   catch(e){
@@ -4051,7 +4068,8 @@ async function admCall(action,data){
     catch(e2){throw new Error('Could not reach the server. Free Render servers sleep when idle. Wait about a minute and try again.')}
   }
   const j=await r.json().catch(()=>({}));
-  if(r.status===401){admKey=null;throw new Error('Wrong admin key.')}
+  if(r.status===401){if(!useSession)admKey=null;throw new Error(useSession?'You are not an admin.':'Wrong admin key.')}
+  if(r.status===403)throw new Error(j.error||'Only the owner can do that.');
   if(!r.ok)throw new Error(j.error||'Server error '+r.status);
   return j;
 }

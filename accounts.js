@@ -58,7 +58,7 @@ function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
       accounts.set(key(username), acc);
       saveAccount(key(username));
       const token = newSession(key(username));
-      return { ok: true, token, owner: false, account: publicAccount(acc) };
+      return { ok: true, token, owner: false, admin: false, account: publicAccount(acc) };
     },
     // The owner's password is the admin key on the server. It is never stored.
     login(username, password, localPremiumUntil, adminKey, ip) {
@@ -75,7 +75,8 @@ function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
       if (ip) acc.lastIp = ip;
       saveAccount(key(acc.username));
       const token = newSession(key(acc.username));
-      return { ok: true, token, owner: isOwner(acc.username), account: publicAccount(acc) };
+      const owner = isOwner(acc.username);
+      return { ok: true, token, owner, admin: owner || !!acc.isAdmin, account: publicAccount(acc) };
     },
     logout(token) {
       if (sessions.has(token)) { sessions.delete(token); sesAdapter.del(token); }
@@ -87,7 +88,25 @@ function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
       if (!s || s.expires < Date.now()) return null;
       const acc = accounts.get(s.key);
       if (!acc) return null;
-      return { key: s.key, owner: isOwner(acc.username), account: publicAccount(acc) };
+      const owner = isOwner(acc.username);
+      return { key: s.key, owner, admin: owner || !!acc.isAdmin, account: publicAccount(acc) };
+    },
+    // Owner only (checked in index.js): make an account an admin, or take that away
+    setAdmin(username, on) {
+      if (isOwner(username)) return { ok: false, error: 'The owner is always an admin.' };
+      const k = key(username);
+      const acc = accounts.get(k);
+      if (!acc) return { ok: false, error: 'No such account.' };
+      acc.isAdmin = !!on;
+      saveAccount(k);
+      return { ok: true };
+    },
+    grantPremium(username, days) {
+      const k = key(username);
+      if (!accounts.get(k)) return { ok: false, error: 'No such account.' };
+      days = Math.floor(Number(days));
+      if (![1, 7, 30, 180, 365].includes(days)) return { ok: false, error: 'Pick 1, 7, 30, 180 or 365 days.' };
+      return { ok: true, premiumUntil: this.addPremium(k, days) };
     },
     addPremium(k, days) {
       const acc = accounts.get(k);
@@ -99,7 +118,7 @@ function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
     },
     listAccounts() {
       return Array.from(accounts.values())
-        .map(a => ({ username: a.username, premiumUntil: a.premiumUntil || 0, created: a.created, lastIp: a.lastIp || '' }))
+        .map(a => ({ username: a.username, premiumUntil: a.premiumUntil || 0, created: a.created, lastIp: a.lastIp || '', isAdmin: !!a.isAdmin || isOwner(a.username), owner: isOwner(a.username) }))
         .sort((a, b) => b.created - a.created);
     },
     revokePremium(username) {

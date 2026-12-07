@@ -121,7 +121,12 @@ async function sendEmail(to, subject, text) {
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject, text })
     });
-    if (!r.ok) return { ok: false, error: 'The email service replied ' + r.status + '.' };
+    if (!r.ok) {
+      // Pass on the email service's own reason (for example, an unverified sender domain)
+      let reason = '';
+      try { const j = await r.json(); reason = j.message || j.name || ''; } catch (e) {}
+      return { ok: false, error: 'The email service replied ' + r.status + (reason ? ': ' + reason : '') + '.' };
+    }
     return { ok: true };
   } catch (e) {
     return { ok: false, error: 'Could not reach the email service.' };

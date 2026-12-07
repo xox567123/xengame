@@ -7,7 +7,9 @@ const { createStore } = require('./scores');
 const { createPremiumStore } = require('./premium');
 const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
 const { createAccountStore, OWNER_NAME } = require('./accounts');
-const accounts = createAccountStore(process.env.ACCOUNTS_FILE || 'accounts.json');
+const storage = require('./storage');
+// Stores are created at startup, after the saved data is loaded
+let store, premium, feedback, accounts;
 
 const app = express();
 // Behind Render's proxy, use the visitor's real address (for blocking)
@@ -56,7 +58,6 @@ function limited(req) {
   return h.length > 60;
 }
 
-const store = createStore(process.env.SCORES_FILE || 'scores.json');
 
 app.get('/', (req, res) => res.send('XEN GAMES server is running.'));
 
@@ -92,8 +93,6 @@ app.delete('/admin/scores/:game', (req, res) => {
 });
 
 // Premium codes: a visitor redeems a one-use code; the admin creates and manages codes.
-const premium = createPremiumStore(process.env.PREMIUM_FILE || 'premium.json');
-const feedback = createFeedbackStore(process.env.FEEDBACK_FILE || 'feedback.json');
 app.post('/premium/redeem', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
   const b = parseBody(req);
@@ -208,10 +207,22 @@ app.post('/admin', plainText, async (req, res) => {
   }
 });
 
-const port = process.env.PORT || 9000;
-const server = app.listen(port, () => console.log('Listening on port ' + port));
+async function start() {
+  await storage.init();
+  store = createStore(await storage.adapter('scores', process.env.SCORES_FILE || 'scores.json'));
+  premium = createPremiumStore(await storage.adapter('premium', process.env.PREMIUM_FILE || 'premium.json'));
+  feedback = createFeedbackStore(await storage.adapter('feedback', process.env.FEEDBACK_FILE || 'feedback.json'));
+  accounts = createAccountStore(
+    await storage.adapter('accounts', process.env.ACCOUNTS_FILE || 'accounts.json'),
+    await storage.adapter('sessions', process.env.SESSIONS_FILE || 'sessions.json'),
+    await storage.adapter('blocked', process.env.BLOCKS_FILE || 'blocks.json')
+  );
 
-const peerServer = ExpressPeerServer(server, { path: '/', allow_discovery: false });
-app.use('/peerjs', peerServer);
-peerServer.on('connection', client => console.log('Connected: ' + client.getId()));
-peerServer.on('disconnect', client => console.log('Left: ' + client.getId()));
+  const port = process.env.PORT || 9000;
+  const server = app.listen(port, () => console.log('Listening on port ' + port));
+  const peerServer = ExpressPeerServer(server, { path: '/', allow_discovery: false });
+  app.use('/peerjs', peerServer);
+  peerServer.on('connection', client => console.log('Connected: ' + client.getId()));
+  peerServer.on('disconnect', client => console.log('Left: ' + client.getId()));
+}
+start().catch(e => { console.error('Could not start:', e); process.exit(1); });

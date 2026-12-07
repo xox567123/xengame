@@ -1,21 +1,10 @@
 // Complaints, suggestions and bug reports for XEN GAMES.
-const fs = require('fs');
-
 const TYPES = { complaint: 'complaint', suggestion: 'suggestion', bug: 'bug report' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function createFeedbackStore(file) {
-  let data = { items: [] };
-  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { data = { items: [] }; }
-  if (!Array.isArray(data.items)) data.items = [];
-  let saveTimer = null;
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { fs.writeFileSync(file, JSON.stringify(data)); }
-      catch (e) { console.error('Could not save feedback:', e.message); }
-    }, 500);
-  }
+// adapter: { map: Map(id -> item), put(id, item), del(id) } from storage.js
+function createFeedbackStore(adapter) {
+  const items = adapter.map;
   return {
     types: TYPES,
     submit(input) {
@@ -28,18 +17,25 @@ function createFeedbackStore(file) {
       if (!EMAIL_RE.test(email) || email.length > 200) return { ok: false, error: 'Enter a valid email address.' };
       if (message.length < 5 || message.length > 1000) return { ok: false, error: 'Write 5 to 1000 characters.' };
       const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type, name, email, message, created: Date.now(), status: 'open', resolvedAt: null };
-      data.items.push(item);
-      if (data.items.length > 2000) data.items.splice(0, data.items.length - 2000);
-      save();
+      items.set(item.id, item);
+      adapter.put(item.id, item);
+      if (items.size > 2000) {
+        const oldest = Array.from(items.values()).sort((a, b) => a.created - b.created).slice(0, items.size - 2000);
+        oldest.forEach(x => { items.delete(x.id); adapter.del(x.id); });
+      }
       return { ok: true, id: item.id };
     },
     list() {
-      return data.items.slice().sort((a, b) => b.created - a.created);
+      return Array.from(items.values()).sort((a, b) => b.created - a.created);
     },
     resolve(id) {
-      const item = data.items.find(x => x.id === String(id));
+      const item = items.get(String(id));
       if (!item) return { ok: false, error: 'Not found.' };
-      if (item.status !== 'resolved') { item.status = 'resolved'; item.resolvedAt = Date.now(); save(); }
+      if (item.status !== 'resolved') {
+        item.status = 'resolved';
+        item.resolvedAt = Date.now();
+        adapter.put(item.id, item);
+      }
       return { ok: true, item: Object.assign({}, item) };
     }
   };

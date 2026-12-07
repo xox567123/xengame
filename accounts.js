@@ -1,6 +1,5 @@
 // Player accounts for XEN GAMES: username + password, premium time kept on the account,
 // the owner account, and blocked IP addresses.
-const fs = require('fs');
 const crypto = require('crypto');
 
 const OWNER_NAME = 'xox567123unspeakable385293130';
@@ -21,20 +20,17 @@ function samePassword(pw, salt, hash) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function createAccountStore(file) {
-  let data = { accounts: {}, sessions: {}, blocked: [] };
-  try { data = Object.assign(data, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (e) {}
-  let saveTimer = null;
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { fs.writeFileSync(file, JSON.stringify(data)); }
-      catch (e) { console.error('Could not save accounts:', e.message); }
-    }, 300);
-  }
+// adapters from storage.js: accounts (key -> account), sessions (token -> session), blocked (ip -> {ip})
+function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
+  const accounts = accAdapter.map;
+  const sessions = sesAdapter.map;
+  const blocked = blkAdapter.map;
+  function saveAccount(k) { accAdapter.put(k, accounts.get(k)); }
   function newSession(k) {
     const token = crypto.randomBytes(32).toString('hex');
-    data.sessions[token] = { key: k, expires: Date.now() + SESSION_MS };
+    const s = { key: k, expires: Date.now() + SESSION_MS };
+    sessions.set(token, s);
+    sesAdapter.put(token, s);
     return token;
   }
   // Adds premium time brought over from a browser, but never removes any
@@ -55,78 +51,78 @@ function createAccountStore(file) {
       if (!NAME_RE.test(username)) return { ok: false, error: 'Usernames use 3-16 letters, numbers or _.' };
       if (isOwner(username)) return { ok: false, error: 'That username is taken.' };
       if (password.length < 8 || password.length > 100) return { ok: false, error: 'Passwords need 8 to 100 characters.' };
-      if (data.accounts[key(username)]) return { ok: false, error: 'That username is taken.' };
+      if (accounts.has(key(username))) return { ok: false, error: 'That username is taken.' };
       const salt = crypto.randomBytes(16).toString('hex');
       const acc = { username, salt, hash: hashPassword(password, salt), premiumUntil: 0, created: Date.now(), lastIp: ip || '' };
       carry(acc, localPremiumUntil);
-      data.accounts[key(username)] = acc;
+      accounts.set(key(username), acc);
+      saveAccount(key(username));
       const token = newSession(key(username));
-      save();
       return { ok: true, token, owner: false, account: publicAccount(acc) };
     },
     // The owner's password is the admin key on the server. It is never stored.
     login(username, password, localPremiumUntil, adminKey, ip) {
       username = String(username || '').trim();
       password = String(password || '');
-      let acc = data.accounts[key(username)];
+      let acc = accounts.get(key(username));
       if (isOwner(username)) {
         if (!adminKey || password !== adminKey) return { ok: false, error: 'Wrong username or password.' };
-        if (!acc) acc = data.accounts[key(username)] = { username: OWNER_NAME, salt: null, hash: null, premiumUntil: 0, created: Date.now() };
+        if (!acc) { acc = { username: OWNER_NAME, salt: null, hash: null, premiumUntil: 0, created: Date.now() }; accounts.set(key(username), acc); }
       } else if (!acc || !samePassword(password, acc.salt, acc.hash)) {
         return { ok: false, error: 'Wrong username or password.' };
       }
       carry(acc, localPremiumUntil);
       if (ip) acc.lastIp = ip;
+      saveAccount(key(acc.username));
       const token = newSession(key(acc.username));
-      save();
       return { ok: true, token, owner: isOwner(acc.username), account: publicAccount(acc) };
     },
     logout(token) {
-      if (data.sessions[token]) { delete data.sessions[token]; save(); }
+      if (sessions.has(token)) { sessions.delete(token); sesAdapter.del(token); }
       return { ok: true };
     },
     // Who is signed in with this token (null if no valid session)
     sessionAccount(token) {
-      const s = data.sessions[String(token || '')];
+      const s = sessions.get(String(token || ''));
       if (!s || s.expires < Date.now()) return null;
-      const acc = data.accounts[s.key];
+      const acc = accounts.get(s.key);
       if (!acc) return null;
       return { key: s.key, owner: isOwner(acc.username), account: publicAccount(acc) };
     },
     addPremium(k, days) {
-      const acc = data.accounts[k];
+      const acc = accounts.get(k);
       if (!acc) return 0;
       const base = Math.max(Date.now(), acc.premiumUntil || 0);
       acc.premiumUntil = base + days * 864e5;
-      save();
+      saveAccount(k);
       return acc.premiumUntil;
     },
     listAccounts() {
-      return Object.values(data.accounts)
+      return Array.from(accounts.values())
         .map(a => ({ username: a.username, premiumUntil: a.premiumUntil || 0, created: a.created, lastIp: a.lastIp || '' }))
         .sort((a, b) => b.created - a.created);
     },
     revokePremium(username) {
-      const acc = data.accounts[key(username)];
+      const acc = accounts.get(key(username));
       if (!acc) return { ok: false, error: 'No such account.' };
       acc.premiumUntil = 0;
-      save();
+      saveAccount(key(username));
       return { ok: true };
     },
-    isBlocked(ip) { return data.blocked.includes(ip); },
+    isBlocked(ip) { return blocked.has(ip); },
     block(ip) {
       ip = String(ip || '').trim();
       if (!ip || ip.length > 64) return { ok: false, error: 'Enter an IP address.' };
-      if (!data.blocked.includes(ip)) data.blocked.push(ip);
-      save();
+      blocked.set(ip, { ip });
+      blkAdapter.put(ip, { ip });
       return { ok: true };
     },
     unblock(ip) {
-      data.blocked = data.blocked.filter(x => x !== ip);
-      save();
+      blocked.delete(ip);
+      blkAdapter.del(ip);
       return { ok: true };
     },
-    listBlocked() { return data.blocked.slice(); }
+    listBlocked() { return Array.from(blocked.keys()); }
   };
 }
 

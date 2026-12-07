@@ -8,8 +8,9 @@ h1{margin:4px 0 10px;font:800 20px system-ui;color:#39e6c3}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
 button,select{padding:8px 14px;border-radius:8px;border:1px solid #ffffff30;background:#182238;color:#e8ecf5;font:700 14px system-ui;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,480px);aspect-ratio:1;border:2px solid #2a3350}
-.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(9vw,46px);line-height:1;cursor:pointer;user-select:none;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',system-ui,sans-serif}
+:root{--board:min(92vw,480px);--sq:calc(var(--board) / 8)}
+#board{display:grid;grid-template-columns:repeat(8,var(--sq));grid-template-rows:repeat(8,var(--sq));width:calc(var(--sq) * 8);height:calc(var(--sq) * 8);border:2px solid #2a3350;flex:0 0 auto}
+.sq{position:relative;width:var(--sq);height:var(--sq);display:flex;align-items:center;justify-content:center;font-size:calc(var(--sq) * .8);line-height:1;cursor:pointer;user-select:none;font-family:'DejaVu Sans','Segoe UI Symbol','Noto Sans Symbols 2',system-ui,sans-serif;font-variant-emoji:text}
 .light{background:#e8d9b5}.dark{background:#b58863}
 .last{background:#cdd26a}
 .light.last,.dark.last{background:#cdd26a}
@@ -17,7 +18,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .dot::after{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(0,0,0,.28)}
 .cap::after{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(0,0,0,.28)}
 .pw{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 1px #000}
-.pw,.pb{display:inline-block}
+.pw,.pb{display:inline-block;font-variant-emoji:text;font-family:'DejaVu Sans','Segoe UI Symbol','Noto Sans Symbols 2',sans-serif}
 .pb{color:#111}
 #status{min-height:26px;margin:10px 0 4px;font-weight:700;text-align:center}
 #moves{font:13px ui-monospace,monospace;color:#8da0c0;max-width:480px;margin-top:8px;line-height:1.6;word-break:break-word;text-align:center}

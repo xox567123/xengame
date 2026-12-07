@@ -3875,15 +3875,39 @@ async function openLeaderboard(game){
   lbTitle.textContent='📄 '+game.name+' leaderboard';lbOv.style.display='flex';lbBody.innerHTML='<p class="muted">Loading…</p>';
   try{const r=await fetch(SCORE_API+'/scores/'+encodeURIComponent(game.id)+'?n=10');if(!r.ok)throw new Error(r.status);
     const rows=await r.json();
-    if(!rows.length){lbBody.innerHTML='<p class="muted">No scores yet. Be the first!</p>';return}
     const me=getNick();
     const isAdmin=me===ADMIN_NICK;
-    lbBody.innerHTML='<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'+(isAdmin?'<div style="margin-top:12px"><button id="lbClear" style="background:#ff4d6d;color:#fff">Clear whole board</button></div>':'');
+    const table=rows.length
+      ?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'
+      :'<p class="muted">No scores yet. Be the first!</p>';
+    lbBody.innerHTML=table+(isAdmin?
+      '<div style="margin-top:12px"><button id="lbClear" style="background:#ff4d6d;color:#fff"'+(rows.length?'':' hidden')+'>Clear whole board</button></div>'+
+      '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #ffffff20"><div style="font:700 13px system-ui;color:#8da0c0;margin-bottom:6px">ADMIN: ADD A SCORE</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lbAddName" maxlength="16" placeholder="Player name" autocomplete="off" style="flex:1;min-width:120px;padding:9px;border-radius:8px;border:1px solid #ffffff40;background:#05070a;color:#fff">'+
+      '<input id="lbAddScore" type="number" min="0" max="1000000000" placeholder="Score" style="width:110px;padding:9px;border-radius:8px;border:1px solid #ffffff40;background:#05070a;color:#fff">'+
+      '<button id="lbAdd">Add score</button></div><p id="lbAddMsg" class="err"></p></div>':'');
     if(isAdmin){
       lbBody.querySelectorAll('.lbDel').forEach(b=>b.onclick=()=>adminDelete(game,b.dataset.name));
-      $('lbClear').onclick=()=>adminDelete(game,null);
+      if($('lbClear'))$('lbClear').onclick=()=>adminDelete(game,null);
+      $('lbAdd').onclick=()=>adminAddScore(game);
+      $('lbAddScore').addEventListener('keydown',e=>{if(e.key==='Enter')adminAddScore(game)});
     }
   }catch(e){lbBody.innerHTML='<p class="muted">Couldn’t reach the leaderboard server. It may be waking up. Try again in a minute.</p>'}
+}
+// Admin: save a score for a player. The server keeps the higher of the old and new score, like a normal game score.
+async function adminAddScore(game){
+  const name=$('lbAddName').value.trim();
+  const score=Math.floor(Number($('lbAddScore').value));
+  const msg=$('lbAddMsg');
+  if(!name){msg.textContent='Enter a player name.';return}
+  if(!/^[A-Za-z0-9 _.\-!]{1,16}$/.test(name)){msg.textContent='Names can use letters, numbers, spaces, and _ . - ! (max 16).';return}
+  if(!Number.isFinite(score)||score<0){msg.textContent='Enter a score of 0 or more.';return}
+  msg.textContent='Saving…';
+  try{
+    const j=await admCall('POST','/admin/scores',{game:game.id,name,score});
+    await openLeaderboard(game);
+    const m=$('lbAddMsg');if(m)m.textContent='Saved. '+name+'’s best on this board is now '+j.best+'.';
+  }catch(e){msg.textContent=e.message}
 }
 /* Admin tools: only shown to the admin nickname. The key is asked for each time and never stored in this file. */
 const ADMIN_NICK='admin18843130';

@@ -3910,7 +3910,7 @@ async function adminAddScore(game){
   }catch(e){msg.textContent=e.message}
 }
 /* Admin tools: only shown to the admin nickname. The key is asked for each time and never stored in this file. */
-const ADMIN_NICK='admin18843130';
+const ADMIN_NICK='admin5671233130';
 async function adminDelete(game,name){
   if(!name&&!confirm('Clear every score on '+game.name+'? This cannot be undone.'))return;
   try{

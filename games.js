@@ -3832,6 +3832,11 @@ reg({id:'skijump',name:'Ski Jump',genre:'Timing',emoji:'⛷️',tag:'arcade',bg:
  }});
 
 
+/* ---- CHESS vs STOCKFISH (runs in the browser, loaded in its own page) ---- */
+reg({id:'chess',name:'Chess vs Stockfish',genre:'Chess',emoji:'♟️',tag:'strategy',bg:'#0b0f18',iframe:'chess.html',badge:'NEW',
+ desc:'Play chess against Stockfish, one of the strongest chess engines in the world. Pick Easy, Medium or Hard.',
+ thumb(g){g.fillStyle='#0b0f18';g.fillRect(0,0,900,560);for(let r=0;r<8;r++)for(let c=0;c<8;c++){g.fillStyle=(r+c)%2?'#b58863':'#e8d9b5';g.fillRect(170+c*70,40+r*60,70,60)}g.font='46px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('♞',240,430);g.fillStyle='#111';g.fillText('♚',660,130)}});
+
 /* ======================================================= HUB ======================================================= */
 const grid=$('grid'),filterBox=$('filters');
 let activeFilter='all',query='';

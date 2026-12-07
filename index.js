@@ -6,8 +6,12 @@ const { ExpressPeerServer } = require('peer');
 const { createStore } = require('./scores');
 const { createPremiumStore } = require('./premium');
 const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
+const { createAccountStore, OWNER_NAME } = require('./accounts');
+const accounts = createAccountStore(process.env.ACCOUNTS_FILE || 'accounts.json');
 
 const app = express();
+// Behind Render's proxy, use the visitor's real address (for blocking)
+app.set('trust proxy', 1);
 
 // Let the arcade page (GitHub Pages) talk to this server.
 // This runs before the JSON parser so even error replies carry the CORS headers;
@@ -32,6 +36,14 @@ function parseBody(req) {
   if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (e) { return {}; } }
   return req.body || {};
 }
+
+// Blocked visitors can't use anything that saves data. The owner's admin actions still work.
+app.use((req, res, next) => {
+  if (req.method === 'POST' && req.path !== '/admin' && accounts.isBlocked(req.ip)) {
+    return res.status(403).json({ ok: false, error: 'Access blocked.' });
+  }
+  next();
+});
 
 // Simple rate limit: 60 score submissions per minute per visitor
 const hits = new Map();
@@ -84,8 +96,35 @@ const premium = createPremiumStore(process.env.PREMIUM_FILE || 'premium.json');
 const feedback = createFeedbackStore(process.env.FEEDBACK_FILE || 'feedback.json');
 app.post('/premium/redeem', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
-  const r = premium.redeem(parseBody(req).code);
+  const b = parseBody(req);
+  const who = accounts.sessionAccount(b.token);
+  if (!who) return res.status(401).json({ ok: false, error: 'Sign in or make an account first.' });
+  const r = premium.redeem(b.code);
+  if (!r.ok) return res.status(400).json(r);
+  const until = accounts.addPremium(who.key, r.days);
+  res.json({ ok: true, days: r.days, label: r.label, premiumUntil: until });
+});
+
+// Accounts: sign up, log in, check status, log out. A browser's existing premium time moves to the account.
+app.post('/account/signup', plainText, (req, res) => {
+  if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
+  const b = parseBody(req);
+  const r = accounts.signup(b.username, b.password, b.localPremiumUntil, req.ip);
   res.status(r.ok ? 200 : 400).json(r);
+});
+app.post('/account/login', plainText, (req, res) => {
+  if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
+  const b = parseBody(req);
+  const r = accounts.login(b.username, b.password, b.localPremiumUntil, ADMIN_KEY, req.ip);
+  res.status(r.ok ? 200 : 401).json(r);
+});
+app.post('/account/status', plainText, (req, res) => {
+  const who = accounts.sessionAccount(parseBody(req).token);
+  if (!who) return res.status(401).json({ ok: false, error: 'Not signed in.' });
+  res.json({ ok: true, owner: who.owner, account: who.account });
+});
+app.post('/account/logout', plainText, (req, res) => {
+  res.json(accounts.logout(parseBody(req).token));
 });
 app.get('/admin/premium/codes', (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ ok: false, error: 'not allowed' });
@@ -147,6 +186,11 @@ app.post('/admin', plainText, async (req, res) => {
   if (!ADMIN_KEY || b.key !== ADMIN_KEY) return res.status(401).json({ ok: false, error: 'not allowed' });
   switch (b.action) {
     case 'listFeedback': return res.json(feedback.list());
+    case 'listAccounts': return res.json(accounts.listAccounts());
+    case 'revokePremium': { const r = accounts.revokePremium(b.username); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'listBlocks': return res.json(accounts.listBlocked());
+    case 'blockIp': return res.json(accounts.block(b.ip));
+    case 'unblockIp': return res.json(accounts.unblock(b.ip));
     case 'resolveFeedback': {
       const r = feedback.resolve(b.id);
       if (!r.ok) return res.status(400).json(r);

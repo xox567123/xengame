@@ -13,25 +13,38 @@ function beep(f,d=.1,ty='square',v=.05,f2){if(!AC)return;const t=AC.currentTime,
 let NB;function noise(d=.1,v=.1,f1=1000,f2=200,ty='lowpass'){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=R()*2-1}const t=AC.currentTime,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain();s.buffer=NB;fl.type=ty;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(gn).connect(AC.destination);s.start(t,R()*.3);s.stop(t+d)}
 function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-// ===== PREMIUM (codes are checked on the server) =====
+// ===== PREMIUM AND ACCOUNTS =====
+// Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
 const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
+function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
 function durLabel(d){return {1:'1 day',7:'1 week',30:'1 month',180:'6 months',365:'1 year'}[d]||d+' days'}
-function addPremiumDays(days){const base=Math.max(Date.now(),premiumUntil());try{localStorage.setItem('xen_premium_until',String(base+days*24*3600*1000))}catch(e){}}
-// Codes are checked on the server, where each one works only once. SCORE_API is the same Render server as the leaderboards.
-// Temporary access code for school use: 3130 gives 7 days of premium on this device. It works without the server and stops after TEMP_CODE_ENDS.
+function sessionToken(){try{return localStorage.getItem('xen_token')||''}catch(e){return ''}}
+function signedInAs(){try{return localStorage.getItem('xen_user')||''}catch(e){return ''}}
+function isOwner(){try{return localStorage.getItem('xen_owner')==='1'}catch(e){return false}}
+function saveSession(token,username,owner,until){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0))}catch(e){}}
+function clearSession(){try{['xen_token','xen_user','xen_owner','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
+// Temporary access code for school use: 3130 gives 7 days of premium on this device only. It stops after TEMP_CODE_ENDS.
 const TEMP_CODE='3130';
 const TEMP_CODE_ENDS=Date.parse('2026-12-11T23:59:59');
-async function redeemPremium(code){
-  if(String(code||'').trim()===TEMP_CODE&&Date.now()<TEMP_CODE_ENDS){addPremiumDays(7);return{ok:true,days:7}}
-  try{
-    const r=await fetch(SCORE_API+'/premium/redeem',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok)return{ok:false,error:j.error||'That code isn’t right.'};
-    addPremiumDays(j.days);return{ok:true,days:j.days};
-  }catch(e){return{ok:false,error:'Couldn’t reach the server. Try again in a moment.'}}
+async function postPlain(path,body){
+  const r=await fetch(SCORE_API+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  return{ok:r.ok&&j.ok!==false,status:r.status,j};
 }
+// On page load, check the saved sign-in and refresh premium from the server
+async function refreshSession(){
+  const t=sessionToken();
+  if(!t){renderCards();updatePremBtn();updateAdminBtn();return}
+  try{
+    const r=await postPlain('/account/status',{token:t});
+    if(!r.ok){clearSession()}
+    else saveSession(t,r.j.account.username,r.j.owner,r.j.account.premiumUntil);
+  }catch(e){/* offline: keep what we had */}
+  renderCards();updatePremBtn();updateAdminBtn();refreshAuthUI();
+}
+
 // ===== SCORES (leaderboards) =====
 const SCORE_API='https://xen-games.onrender.com';
 function getNick(){try{return localStorage.getItem('xen_nick')||''}catch(e){return ''}}
@@ -3881,7 +3894,7 @@ async function openLeaderboard(game){
   try{const r=await fetch(SCORE_API+'/scores/'+encodeURIComponent(game.id)+'?n=10');if(!r.ok)throw new Error(r.status);
     const rows=await r.json();
     const me=getNick();
-    const isAdmin=me===ADMIN_NICK;
+    const isAdmin=isOwner();
     const table=rows.length
       ?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'
       :'<p class="muted">No scores yet. Be the first!</p>';
@@ -3915,7 +3928,6 @@ async function adminAddScore(game){
   }catch(e){msg.textContent=e.message}
 }
 /* Admin tools: only shown to the admin nickname. The key is asked for each time and never stored in this file. */
-const ADMIN_NICK='admin5671233130';
 async function adminDelete(game,name){
   if(!name&&!confirm('Clear every score on '+game.name+'? This cannot be undone.'))return;
   try{
@@ -3927,32 +3939,104 @@ updateNickBtn();
 // Ask for a nickname only once the arcade is opened (not on the worksheet front page)
 window.onArcadeOpen=()=>{if(!getNick())askNick(true)};
 
-/* ===== PREMIUM REDEEM ===== */
+/* ===== PREMIUM POPUP: sign in, redeem codes ===== */
 const premOv=$('premOv'),premIn=$('premIn'),premMsg=$('premMsg');
-function updatePremBtn(){const u=premiumUntil();$('premBtn').textContent=isPremium()?'⭐ Premium until '+new Date(u).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'⭐ Redeem premium'}
-function openRedeem(gameName){premOv.style.display='flex';premMsg.textContent=gameName?gameName+' is a premium game. Redeem a code to play it.':'';premIn.value='';setTimeout(()=>premIn.focus(),50);updatePremBtn()}
-async function doRedeem(){premMsg.textContent='Checking code…';const r=await redeemPremium(premIn.value);if(r.ok){premMsg.textContent='Premium unlocked for '+durLabel(r.days)+'!';updatePremBtn();renderCards();setTimeout(()=>premOv.style.display='none',900)}else premMsg.textContent=r.error}
+function updatePremBtn(){const u=premiumUntil();$('premBtn').textContent=isPremium()?'⭐ Premium until '+new Date(u).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'⭐ Premium'}
+function refreshAuthUI(){
+  const who=signedInAs();
+  $('authBox').style.display=who?'none':'';
+  $('signedBox').style.display=who?'':'none';
+  $('codeBox').style.display=who?'':'none';
+  $('whoName').textContent=who;
+  $('admAccBtn').style.display=isOwner()?'inline-block':'none';
+}
+function openRedeem(gameName){
+  premOv.style.display='flex';
+  premMsg.textContent=gameName?gameName+' is a premium game. Sign in, then enter a code to play it.':'';
+  premIn.value='';refreshAuthUI();updatePremBtn();
+  setTimeout(()=>{(signedInAs()?premIn:$('authUser')).focus()},50);
+}
+async function authDo(path){
+  const user=$('authUser').value.trim(),pass=$('authPass').value;
+  if(!user||!pass){premMsg.textContent='Enter a username and password.';return}
+  premMsg.textContent='Checking…';
+  try{
+    // A browser that already has premium time moves that time to the account it signs into
+    const r=await postPlain(path,{username:user,password:pass,localPremiumUntil:premiumUntil()});
+    if(!r.ok){premMsg.textContent=r.j.error||'Could not sign in.';return}
+    const a=r.j.account;
+    saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil);
+    $('authPass').value='';
+    premMsg.textContent='Signed in as '+a.username+'.';
+    refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
+    if(getNick()!==a.username)setNick(a.username);updateNickBtn();
+  }catch(e){premMsg.textContent='Could not reach the server. Try again in a minute.'}
+}
+$('logBtn').onclick=()=>authDo('/account/login');
+$('signBtn').onclick=()=>authDo('/account/signup');
+$('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')authDo('/account/login')});
+async function logOut(){
+  try{await postPlain('/account/logout',{token:sessionToken()})}catch(e){}
+  clearSession();refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
+  premMsg.textContent='Logged out.';
+}
+$('logoutBtn').onclick=logOut;
+async function doRedeem(){
+  const code=premIn.value.trim();
+  if(!sessionToken()){premMsg.textContent='Sign in first.';return}
+  if(code===TEMP_CODE&&Date.now()<TEMP_CODE_ENDS){
+    setPremiumLocal(Math.max(Date.now(),premiumUntil())+7*864e5);
+    premMsg.textContent='Premium unlocked for 1 week!';updatePremBtn();renderCards();setTimeout(()=>premOv.style.display='none',900);return;
+  }
+  premMsg.textContent='Checking code…';
+  try{
+    const r=await postPlain('/premium/redeem',{token:sessionToken(),code});
+    if(!r.ok){premMsg.textContent=r.j.error||"That code isn’t right.";return}
+    setPremiumLocal(r.j.premiumUntil);
+    premMsg.textContent='Premium unlocked for '+durLabel(r.j.days)+'!';updatePremBtn();renderCards();
+    setTimeout(()=>premOv.style.display='none',900);
+  }catch(e){premMsg.textContent='Could not reach the server. Try again in a minute.'}
+}
 $('premBtn').onclick=()=>openRedeem('');
 $('premGo').onclick=doRedeem;
 premIn.addEventListener('keydown',e=>{if(e.key==='Enter')doRedeem()});
 $('premClose').onclick=()=>premOv.style.display='none';
-const cancelBtn=$('premCancel');
-function renderCancel(){cancelBtn.style.display=isPremium()?'inline-block':'none'}
-function cancelPlan(){
-  if(!isPremium())return;
-  if(!confirm('This will remove the rest of your premium time. Refunds will not be given. Continue?'))return;
-  try{localStorage.removeItem('xen_premium_until')}catch(e){}
-  premMsg.textContent='Your premium plan was cancelled on this device.';
-  updatePremBtn();renderCards();renderCancel();
+
+/* ===== OWNER: accounts and blocked addresses ===== */
+$('admAccBtn').onclick=()=>{$('admAccOv').style.display='flex';$('admAccNote').textContent='';loadAccounts();loadBlocks()};
+$('admAccClose').onclick=()=>$('admAccOv').style.display='none';
+async function loadAccounts(){
+  const box=$('admAccList');box.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const rows=await admCall('listAccounts');
+    box.innerHTML=rows.length
+      ?'<table class="lbt"><tr><th>Username</th><th>Premium until</th><th>Last IP</th><th></th></tr>'+rows.map(x=>'<tr><td>'+esc(x.username)+'</td><td>'+(x.premiumUntil>Date.now()?new Date(x.premiumUntil).toLocaleDateString():'none')+'</td><td>'+esc(x.lastIp||'-')+'</td><td>'+(x.premiumUntil>Date.now()?'<button class="accRev" data-u="'+esc(x.username)+'" style="padding:4px 8px">Revoke premium</button>':'')+'</td></tr>').join('')+'</table>'
+      :'<p class="muted">No accounts yet.</p>';
+    box.querySelectorAll('.accRev').forEach(b=>b.onclick=()=>revokeAcc(b.dataset.u));
+  }catch(e){box.innerHTML='';$('admAccNote').textContent=e.message}
 }
-cancelBtn.onclick=cancelPlan;
-const _openRedeemBase=openRedeem;
-openRedeem=function(gameName){_openRedeemBase(gameName);renderCancel()};
-updatePremBtn();
+async function revokeAcc(u){
+  if(!confirm('Revoke premium for '+u+'?'))return;
+  try{await admCall('revokePremium',{username:u});$('admAccNote').textContent='Premium revoked for '+u+'.';loadAccounts()}
+  catch(e){$('admAccNote').textContent=e.message}
+}
+async function loadBlocks(){
+  const box=$('blockList');
+  try{
+    const ips=await admCall('listBlocks');
+    box.innerHTML=ips.length?ips.map(ip=>'<div class="row" style="margin:4px 0"><code>'+esc(ip)+'</code><button class="unBlk" data-ip="'+esc(ip)+'" style="padding:4px 8px">Unblock</button></div>').join(''):'<p class="muted">No blocked addresses.</p>';
+    box.querySelectorAll('.unBlk').forEach(b=>b.onclick=()=>unblockIp(b.dataset.ip));
+  }catch(e){box.innerHTML='';$('admAccNote').textContent=e.message}
+}
+$('blockBtn').onclick=async()=>{
+  const ip=$('blockIp').value.trim();if(!ip)return;
+  try{await admCall('blockIp',{ip});$('blockIp').value='';loadBlocks()}catch(e){$('admAccNote').textContent=e.message}
+};
+async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}catch(e){$('admAccNote').textContent=e.message}}
 
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
-function updateAdminBtn(){const show=getNick()===ADMIN_NICK?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
+function updateAdminBtn(){const show=isOwner()?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
   if(!admKey){admKey=prompt('Admin key (kept only until you reload this page):');if(!admKey)throw new Error('Cancelled.')}
@@ -4030,3 +4114,5 @@ async function resolveFb(id){
     loadFbInbox();
   }catch(e){$('admFbNote').textContent=e.message}
 }
+// Start: show the signed-in state and refresh premium from the server
+refreshSession();

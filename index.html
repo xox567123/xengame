@@ -183,16 +183,28 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <div class="row"><button class="mbtn" id="nickOk">LET'S PLAY</button><button class="mbtn ghost" id="nickCancel">Cancel</button></div>
 </div></div>
 
-<!-- premium redeem popup -->
+<!-- premium popup: sign in, redeem codes, and owner tools -->
 <div class="modal" id="premOv"><div class="mbox">
 <h2>⭐ Premium</h2>
-<p>Premium games: Dead Wave, Zombie Defense, Adventure Quest, Stickman Wars, XenOS, Wordle and XenBot. Enter the code you were given.</p>
-<input id="premIn" maxlength="20" placeholder="Premium code" autocomplete="off" inputmode="numeric">
+<p>Premium games: Dead Wave, Zombie Defense, Adventure Quest, Stickman Wars, XenOS, Wordle, XenBot and Chess. Premium is kept on your account.</p>
+<div id="authBox">
+  <input id="authUser" maxlength="40" placeholder="Username" autocomplete="username">
+  <input id="authPass" type="password" maxlength="100" placeholder="Password (8+ characters)" autocomplete="current-password">
+  <div class="row"><button class="mbtn" id="logBtn">LOG IN</button><button class="mbtn ghost" id="signBtn">MAKE ACCOUNT</button></div>
+</div>
+<div id="signedBox" style="display:none">
+  <p>Signed in as <b id="whoName"></b></p>
+  <div class="row"><button class="mbtn ghost" id="logoutBtn">Log out</button></div>
+</div>
+<div id="codeBox" style="display:none">
+  <input id="premIn" maxlength="20" placeholder="Premium code" autocomplete="off" inputmode="numeric">
+  <div class="row"><button class="mbtn" id="premGo">REDEEM</button></div>
+</div>
 <p class="err" id="premMsg"></p>
-<div class="row"><button class="mbtn" id="premGo">REDEEM</button><button class="mbtn ghost" id="premClose">Close</button></div>
+<div class="row"><button class="mbtn ghost" id="premClose">Close</button></div>
 <div class="row"><button class="mbtn ghost" id="admPremBtn" style="display:none">🛠 Manage premium codes</button></div>
 <div class="row"><button class="mbtn ghost" id="admFbBtn" style="display:none">📬 Feedback inbox</button></div>
-<div class="row"><button class="mbtn danger" id="premCancel" style="display:none;background:#ff4d6d;color:#fff">Cancel plan</button></div>
+<div class="row"><button class="mbtn ghost" id="admAccBtn" style="display:none">👥 Accounts &amp; blocks</button></div>
 </div></div>
 
 <!-- admin: premium code manager (shown only to the admin nickname) -->
@@ -212,6 +224,17 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <div class="lbHead"><h2>📬 Feedback inbox</h2><button id="admFbClose">✕ Close</button></div>
 <p id="admFbNote" class="err"></p>
 <div id="admFbList" style="max-height:440px;overflow:auto"></div>
+</div></div>
+
+<div class="modal" id="admAccOv"><div class="mbox wide">
+<div class="lbHead"><h2>👥 Accounts &amp; blocks</h2><button id="admAccClose">✕ Close</button></div>
+<p id="admAccNote" class="err"></p>
+<h2 style="font-size:16px;margin-top:6px">Accounts</h2>
+<div id="admAccList" style="max-height:260px;overflow:auto"></div>
+<h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
+<p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
+<div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
+<div id="blockList"></div>
 </div></div>
 
 <div class="modal" id="lbOv"><div class="mbox wide">

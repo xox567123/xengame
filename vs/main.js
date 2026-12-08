@@ -254,6 +254,7 @@ VS.main = (function () {
 
   function onPlayerDied() {
     if (M.state === 'dead') return;
+    VS.wanted.clear();   // officers stop shooting the moment you are down
     const lossCash = Math.floor(VS.game.cash * 0.1);
     M.state = 'dead';
     M.deadT = 0;
@@ -276,16 +277,18 @@ VS.main = (function () {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
+    VS.map.update(dt);
     if (M.state === 'play' || M.state === 'dead') {
       if (M.state === 'play') update(dt);
       else updateDeadOnly(dt);
-    } else if (M.state === 'title' || M.state === 'pause' || M.state === 'shop' || M.state === 'busted') {
+    } else if (M.state === 'title' || M.state === 'pause' || M.state === 'shop' || M.state === 'busted' || M.state === 'map') {
       // Keep the city alive behind the menus, but freeze gameplay.
       updateEnvironment(dt * 0.25);
       VS.camera.update(dt);
     }
     if (VS.input.wasPressed('escape')) {
-      if (M.state === 'shop') VS.shop.closeShop();
+      if (M.state === 'map') VS.map.close();
+      else if (M.state === 'shop') VS.shop.closeShop();
       else M.togglePause();
     }
     VS.hud.update(dt, M.state);
@@ -346,6 +349,7 @@ VS.main = (function () {
     VS.extrasHud.init();
     VS.fps.init(scene, VS.camera.cam, renderer.domElement);
     VS.guns.init(scene, VS.camera.cam);
+    VS.map.init();
     VS.player.spawnHuman(VS.world.spawn.x, VS.world.spawn.z);
     VS.combat.select('pistol');
     VS.camera.update(0.5);

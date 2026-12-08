@@ -281,6 +281,9 @@ VS.hud = (function () {
         g.beginPath(); g.arc(rx, rz, 3.4, 0, Math.PI * 2); g.fill();
       }
     }
+    // Shop and waypoints on the radar.
+    if (VS.shop && VS.shop.pos) { const [sx, sz] = rel(VS.shop.pos.x, VS.shop.pos.z); g.fillStyle = '#ffd23a'; g.fillRect(sx - 3, sz - 3, 6, 6); }
+    for (const w of (VS.map ? VS.map.waypoints : [])) { const [wx, wz] = rel(w.x, w.z); g.fillStyle = '#ff8c1a'; g.beginPath(); g.arc(wx, wz, 4, 0, Math.PI * 2); g.fill(); }
     g.restore();
     // Player arrow in the centre, always pointing up.
     g.save();

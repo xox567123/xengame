@@ -315,7 +315,7 @@ VS.human = (function () {
     // Awareness: an officer needs a moment with a clear line of sight before opening fire.
     const seen = d < 46 && !player.dead && VS.combat.clearLine(c.x, 1.5, c.z, player.x, 1.4, player.z);
     c.aware = seen ? Math.min(1, (c.aware || 0) + dt * 1.1) : Math.max(0, (c.aware || 0) - dt * 0.4);
-    if (c.shootT <= 0 && c.reload <= 0 && c.aware >= 1 && seen) {
+    if (c.shootT <= 0 && c.reload <= 0 && c.aware >= 1 && seen && VS.wanted.stars > 0) {
       c.shootT = c.weapon === 'shotgun' ? 1.4 : c.weapon === 'smg' ? 0.16 : 0.9;
       c.ammo--;
       VS.combat.copShoot(c, player);

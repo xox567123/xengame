@@ -58,7 +58,17 @@ VS.wanted = (function () {
 
   WA.clear = function () {
     WA.heat = 0; WA.stars = 0; WA.lastStars = 0; WA.seenT = 0;
+    WA.purge();
     VS.bus.emit('wanted', { stars: 0 });
+  };
+
+  // Officers and police cars leave the moment the wanted level is gone:
+  // officers are removed, and police cars become ordinary parked cars.
+  WA.purge = function () {
+    for (const c of VS.human.cops) if (!c.dead) { c.dispose(); c.dead = true; c.deadT = 99; }
+    for (const v of VS.vehicles.list) {
+      if (v.kind === 'police' && !v.dead) { v.kind = 'parked'; v.sirenOn = false; v.deployed = false; v.stopTimer = 0; }
+    }
   };
 
   WA.update = function (dt) {
@@ -66,6 +76,8 @@ VS.wanted = (function () {
     const starsBefore = WA.stars;
     WA.stars = Math.min(5, Math.floor(WA.heat));
     if (WA.stars !== starsBefore) VS.bus.emit('wanted', { stars: WA.stars, heat: WA.heat });
+    // No wanted level, no police: they stop looking for you.
+    if (WA.stars === 0) WA.purge();
     if (P.dead) return;
     // Cops that can see the player keep heat from cooling.
     let seen = !!(VS.heli && VS.heli.lightOn);   // a helicopter spotlight keeps the heat up

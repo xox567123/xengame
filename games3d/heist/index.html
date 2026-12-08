@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heist Night</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Arial,system-ui,sans-serif}#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 26px Impact,Arial,sans-serif;letter-spacing:2px;color:#7dff8a;background:#070a12;z-index:50}</style>
+</head><body>
+<div id="app"></div>
+<div id="g3Loading" style="display:none"></div>
+<script>
+// Heist Night loads three.js and the shared helpers, then the heist scripts.
+(function () {
+  var s = document.createElement('div');
+  s.id = 'loading'; s.textContent = 'LOADING HEIST NIGHT…';
+  document.body.appendChild(s);
+  function load(list, done) {
+    var i = 0;
+    (function next() {
+      if (i >= list.length) { done(); return; }
+      var el = document.createElement('script');
+      el.src = list[i++];
+      el.onload = next;
+      el.onerror = function () { s.textContent = 'Could not load ' + el.src; };
+      document.body.appendChild(el);
+    })();
+  }
+  load(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', '../lib.js'], function () {
+    G3.bootPage('HEIST NIGHT', ['./map.js', './actors.js', './extras.js', './extras2.js', './extras3.js', './game.js'], function () {
+      s.remove();
+      HEIST.Game.boot();
+    });
+  });
+})();
+</script>
+</body></html>

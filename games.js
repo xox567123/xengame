@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','heistnight','skypatrol','dungeon'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','heistnight','skypatrol','dungeon','tanksiege'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -486,6 +486,10 @@ reg({id:'skypatrol',name:'Sky Patrol',genre:'3D Dogfight',emoji:'✈️',tag:'ar
 reg({id:'dungeon',name:'Dungeon Descent',genre:'3D Roguelike',emoji:'🗡️',tag:'arcade',bg:'#050608',iframe:'games3d/dungeon/index.html',badge:'3D',
  desc:'First-person dungeon crawl. Explore fog-filled floors, fight monsters, loot gear and cast spells. Death is permanent: go as deep as you can.',
  thumb(g){g.fillStyle='#050608';g.fillRect(0,0,900,560);g.fillStyle='#2a2622';for(let i=0;i<6;i++)for(let j=0;j<4;j++){if((i+j)%3!==1)g.fillRect(60+i*140,50+j*120,120,100);}g.fillStyle='#ff8a2a';g.beginPath();g.arc(450,300,70,0,TAU);g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.fillStyle='#ffb13b';g.fillRect(430,290,40,20);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('DUNGEON DESCENT',450,130);g.textAlign='start';}
+});
+reg({id:'tanksiege',name:'Tank Siege',genre:'3D Tank Campaign',emoji:'🪖',tag:'arcade',bg:'#2a3a20',iframe:'games3d/tanks/index.html',badge:'3D',
+ desc:'Command a battle tank through six missions. Level enemy cities, silence artillery, and break the warlord\u2019s column. Aim with the mouse and use armour-piercing or smoke rounds.',
+ thumb(g){g.fillStyle='#bcd6e8';g.fillRect(0,0,900,300);g.fillStyle='#5b7f3e';g.fillRect(0,300,900,260);g.fillStyle='#e8dcc0';for(let i=0;i<5;i++)g.fillRect(90+i*150,200,90,100);g.fillStyle='#ff8a4d';g.beginPath();g.arc(450,420,28,0,TAU);g.fill();g.fillStyle='#5c7a3a';g.fillRect(380,400,140,50);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('TANK SIEGE',450,130);g.textAlign='start';}
 });
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
  desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',

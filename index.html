@@ -128,6 +128,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 </div>
 
 <div id="arcade" hidden>
+<div id="announce" hidden style="max-width:1120px;margin:14px auto 0;padding:10px 16px;border-radius:12px;background:#ffb13b22;border:1px solid #ffb13b88;color:#ffe2a8;font:700 14px system-ui;text-align:center"></div>
 <header><div class="bar">
 <div class="logo">XEN<b>·</b>GAMES</div><div class="tag">Arcade</div>
 <div class="spacer"></div>
@@ -152,6 +153,27 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
   <p class="muted">Switch a game off to hide it from everyone. Hidden games stay here so you can turn them back on.</p>
   <div id="visNote" class="err"></div>
   <div id="visList" style="max-height:420px;overflow:auto"></div>
+</section>
+<section class="mtab" id="mgTraffic"><h2>📈 Traffic</h2>
+  <div class="row"><select id="trafficRange" style="padding:8px;border-radius:8px;background:#05070a;color:#fff;border:1px solid #ffffff40;font:600 14px system-ui"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select><button class="mbtn ghost" id="trafficRefresh">Refresh</button></div>
+  <div id="trafficTotals" class="mgStats"></div>
+  <div id="trafficDays" style="max-height:360px;overflow:auto"></div>
+  <h3 style="font-size:15px;margin:16px 0 6px">Most played games</h3>
+  <div id="trafficTop"></div>
+  <p class="muted" style="font-size:12px">Unique visitors are counted per day from a hash of the address. Nothing else about visitors is stored. Repeat visitors on different days count once per day.</p>
+  <p id="trafficNote" class="err"></p>
+</section>
+<section class="mtab" id="mgSite"><h2>🛠 Site tools</h2>
+  <h3 style="font-size:15px;margin:6px 0">Announcement banner</h3>
+  <p class="muted" style="font-size:13px">Shows at the top of the arcade for every visitor. Leave it empty and save to remove it.</p>
+  <div class="row"><input id="annText" maxlength="200" placeholder="e.g. New game: Tank Siege is live!" style="flex:1;min-width:200px"><button class="mbtn" id="annSave">Save banner</button><button class="mbtn ghost" id="annClear">Remove</button></div>
+  <h3 style="font-size:15px;margin:14px 0 6px">Scores</h3>
+  <div class="row"><label style="display:flex;align-items:center;gap:8px;color:var(--text)"><input id="scorePause" type="checkbox" style="width:auto;margin:0"> Pause score submissions for everyone</label></div>
+  <p class="muted" style="font-size:13px">Use this while you look into suspicious scores. Players still play, but their scores aren't saved until you turn it off.</p>
+  <h3 style="font-size:15px;margin:14px 0 6px">Sign a player out</h3>
+  <p class="muted" style="font-size:13px">Ends every session for that account. They sign in again to keep playing.</p>
+  <div class="row"><input id="signOutName" maxlength="40" placeholder="Username" style="flex:1;min-width:160px"><button class="mbtn ghost" id="signOutBtn">Sign out</button></div>
+  <p id="siteNote" class="err"></p>
 </section>
 <section class="mtab" id="mgScores"><h2>🏆 Scores</h2>
   <div class="row"><select id="scoreGame" style="padding:8px;border-radius:8px;background:#05070a;color:#fff;border:1px solid #ffffff40;font:600 14px system-ui"></select><button class="mbtn ghost" id="scoreRefresh">Refresh</button><button class="mbtn ghost" id="scoreClear">Clear this board</button></div>

@@ -8,8 +8,9 @@ const { createPremiumStore } = require('./premium');
 const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
 const { createAccountStore, OWNER_NAME } = require('./accounts');
 const storage = require('./storage');
+const { createTrafficStore } = require('./traffic');
 // Stores are created at startup, after the saved data is loaded
-let store, premium, feedback, accounts, settings;
+let store, premium, feedback, accounts, settings, traffic;
 // Games the owner has switched off. Stored in the settings store under 'hiddenGames'.
 const hiddenGames = () => (settings && settings.map.get('hiddenGames')) || [];
 
@@ -65,6 +66,18 @@ app.get('/', (req, res) => res.send('XEN GAMES server is running.'));
 
 // Public: which games are switched off. The arcade hides them for everyone.
 app.get('/games/visibility', (req, res) => res.json({ hidden: hiddenGames() }));
+// Public: everything the arcade needs at load time (hidden games, the banner, whether scores are paused).
+app.get('/site', (req, res) => res.json({
+  hidden: hiddenGames(),
+  announcement: (settings && settings.map.get('announcement')) || '',
+  scoresPaused: !!(settings && settings.map.get('scoresPaused'))
+}));
+
+// Visit counts: the arcade sends one hit per page load and per game opened.
+app.post('/traffic/hit', plainText, (req, res) => {
+  const b = parseBody(req);
+  res.json(traffic.hit(req.ip, String(b.page || 'arcade').slice(0, 60)));
+});
 
 app.get('/scores/:game', (req, res) => {
   const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 10));
@@ -75,6 +88,7 @@ app.post('/scores', plainText, (req, res) => {
   if (limited(req)) return res.status(429).json({ ok: false, error: 'slow down' });
   const b = parseBody(req);
   // Scores are saved under the signed-in account's name, so nobody can post as someone else
+  if (settings && settings.map.get('scoresPaused')) return res.status(503).json({ ok: false, error: 'Scores are paused for now. Try again later.' });
   const who = accounts.sessionAccount(b.token);
   if (!who) return res.status(401).json({ ok: false, error: 'Sign in to save scores.' });
   const r = store.submit(b.game, who.account.username, b.score);
@@ -221,6 +235,20 @@ app.post('/admin', plainText, async (req, res) => {
       settings.put('hiddenGames', [...hidden]);
       return res.json({ ok: true, hidden: [...hidden] });
     }
+    case 'trafficSummary': return res.json(traffic.summary(b.days));
+    case 'setAnnouncement': {
+      const text = String(b.text || '').trim().slice(0, 200);
+      settings.put('announcement', text);
+      return res.json({ ok: true, announcement: text });
+    }
+    case 'setScoresPaused': {
+      settings.put('scoresPaused', !!b.on);
+      return res.json({ ok: true, scoresPaused: !!b.on });
+    }
+    case 'signOutUser': {
+      const r = accounts.signOutUser(b.username);
+      return res.status(r.ok ? 200 : 400).json(r);
+    }
     case 'listCodes': return res.json(premium.list());
     case 'createCode': { const r = premium.create(b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'deleteCode': { const r = premium.remove(b.code); return res.status(r.ok ? 200 : 400).json(r); }
@@ -237,6 +265,7 @@ async function start() {
   premium = createPremiumStore(await storage.adapter('premium', process.env.PREMIUM_FILE || 'premium.json'));
   feedback = createFeedbackStore(await storage.adapter('feedback', process.env.FEEDBACK_FILE || 'feedback.json'));
   settings = await storage.adapter('settings', process.env.SETTINGS_FILE || 'settings.json');
+  traffic = createTrafficStore(await storage.adapter('traffic', process.env.TRAFFIC_FILE || 'traffic.json'), process.env.TRAFFIC_SALT);
   accounts = createAccountStore(
     await storage.adapter('accounts', process.env.ACCOUNTS_FILE || 'accounts.json'),
     await storage.adapter('sessions', process.env.SESSIONS_FILE || 'sessions.json'),

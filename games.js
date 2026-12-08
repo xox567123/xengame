@@ -26,6 +26,8 @@ function isOwner(){try{return localStorage.getItem('xen_owner')==='1'}catch(e){r
 function isAdminUser(){try{return localStorage.getItem('xen_admin')==='1'}catch(e){return false}}
 // Games the owner has switched off. Admins still see them (in the Account menu and the grid).
 let hiddenGames=new Set();
+// The banner text and whether score submissions are paused, from the server's /site endpoint.
+let siteState={announcement:'',scoresPaused:false};
 function isShown(g){return isAdminUser()||!hiddenGames.has(g.id)}
 function saveSession(token,username,owner,until,admin){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0));localStorage.setItem('xen_admin',admin?'1':'')}catch(e){}}
 function clearSession(){try{['xen_token','xen_user','xen_owner','xen_admin','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
@@ -72,7 +74,7 @@ const api={W,H,beep,noise,keys,
  getScore(){return score},
  over(title,msg,hint){running=false;sendRun();$('ovlTitle').textContent=title||'GAME OVER';$('ovlMsg').textContent=msg||('Score '+score);$('ovlHint').textContent=hint||'';$('ovlBtn').textContent='PLAY AGAIN';$('ovl').style.display='flex'}
 };
-function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}runSent=false;frameGame=o.iframe?o:null;if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
+function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}track('game:'+o.id);runSent=false;frameGame=o.iframe?o:null;if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
  $('pName').textContent=o.name;$('pGen').textContent=o.genre;$('pScore').textContent=0;$('pBest').textContent=best;
  $('player').style.display='flex';
  const fw=$('frameWrap');
@@ -4278,10 +4280,13 @@ refreshSession();
 // Loads the switched-off games from the server. If the server can't be reached, every game shows.
 async function loadVisibility(){
   try{
-    const r=await fetch(SCORE_API+'/games/visibility');
+    const r=await fetch(SCORE_API+'/site');
     const j=await r.json();
     hiddenGames=new Set(Array.isArray(j.hidden)?j.hidden:[]);
+    siteState={announcement:j.announcement||'',scoresPaused:!!j.scoresPaused};
   }catch(e){}
+  renderAnnounce();
+  track('arcade');
   refreshHero();
   renderCards();
   if(activeFilter==='manage')renderVisList();
@@ -4320,20 +4325,24 @@ loadVisibility();
 function loadManage(){
   renderVisList();
   loadOverview();
+  loadTraffic();
+  loadSiteTools();
   loadScores();
   openAdmin();
   loadFbInbox();
   loadAccounts();
   if(isOwner())loadBlocks();
 }
-// Overview counts from the same lists the sections below use.
+// Overview counts from the same lists the sections below use, plus today's and this week's views.
 async function loadOverview(){
   const box=$('mgStats'),note=$('mgOverNote');
   box.innerHTML='<p class="muted">Loading…</p>';note.textContent='';
   try{
-    const [accs,codes,fb]=await Promise.all([admCall('listAccounts'),admCall('listCodes'),admCall('listFeedback')]);
+    const [accs,codes,fb,tr]=await Promise.all([admCall('listAccounts'),admCall('listCodes'),admCall('listFeedback'),admCall('trafficSummary',{days:7})]);
     const now=Date.now();
     const tiles=[
+      ['Views today',tr.days[tr.days.length-1].views],
+      ['Views this week',tr.totals.views],
       ['Accounts',accs.length],
       ['Premium right now',accs.filter(a=>a.premiumUntil>now).length],
       ['Admins',accs.filter(a=>a.isAdmin).length],
@@ -4381,4 +4390,67 @@ $('scoreAdd').onclick=async()=>{
   if(!name||!(score>0)){$('scoreNote').textContent='Enter a name and a score above zero.';return}
   try{await admCall('addScore',{game,name,score});$('scoreName').value='';$('scoreVal').value='';loadScores()}
   catch(e){$('scoreNote').textContent=e.message}
+};
+
+/* ===== TRAFFIC (admins): visits per day, unique visitors and game opens ===== */
+// One hit per arcade load and per game opened. Failures are ignored: tracking must never get in the way.
+function track(page){
+  try{fetch(SCORE_API+'/traffic/hit',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({page})}).catch(()=>{})}catch(e){}
+}
+async function loadTraffic(){
+  const n=+$('trafficRange').value||7;
+  $('trafficNote').textContent='';
+  $('trafficDays').innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const t=await admCall('trafficSummary',{days:n});
+    const max=Math.max(1,...t.days.map(d=>d.views));
+    $('trafficTotals').innerHTML=[['Page views',t.totals.views],['Visitor-days',t.totals.uniques],['Games opened',t.totals.opens],['Views per day',(t.totals.views/n).toFixed(1)]]
+      .map(([k,v])=>'<div class="mgStat"><b>'+v+'</b><span>'+k+'</span></div>').join('');
+    $('trafficDays').innerHTML='<table class="lbt"><tr><th>Date</th><th>Views</th><th>Visitors</th><th>Games opened</th><th style="width:40%">Views</th></tr>'
+      +t.days.slice().reverse().map(d=>'<tr><td>'+d.date+'</td><td>'+d.views+'</td><td>'+d.uniques+'</td><td>'+d.opens+'</td><td><div style="background:#39e6c3;height:10px;border-radius:6px;width:'+Math.round(d.views/max*100)+'%;min-width:'+(d.views?4:0)+'px"></div></td></tr>').join('')
+      +'</table>';
+    const nameOf=id=>{const g=GAMES.find(x=>x.id===id);return g?g.name:id};
+    const topMax=Math.max(1,...t.top.map(x=>x.opens));
+    $('trafficTop').innerHTML=t.top.length
+      ?t.top.map(x=>'<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="flex:0 0 170px">'+esc(nameOf(x.id))+'</span><div style="flex:1;background:#0b1222;border-radius:6px;height:12px;overflow:hidden"><div style="background:#7b5cff;height:100%;width:'+Math.round(x.opens/topMax*100)+'%"></div></div><span style="flex:0 0 50px;text-align:right">'+x.opens+'</span></div>').join('')
+      :'<p class="muted">No game opens in this period yet.</p>';
+  }catch(e){$('trafficDays').innerHTML='';$('trafficNote').textContent=e.message}
+}
+$('trafficRange').onchange=loadTraffic;
+$('trafficRefresh').onclick=loadTraffic;
+
+/* ===== SITE TOOLS (admins): banner, score pause, sign a player out ===== */
+function renderAnnounce(){
+  const el=$('announce'),t=siteState.announcement||'';
+  el.textContent=t;el.hidden=!t;
+}
+function loadSiteTools(){
+  $('annText').value=siteState.announcement||'';
+  $('scorePause').checked=!!siteState.scoresPaused;
+  $('siteNote').textContent='';
+}
+async function saveAnnouncement(text){
+  $('siteNote').textContent='';
+  try{
+    const j=await admCall('setAnnouncement',{text});
+    siteState.announcement=j.announcement||'';
+    renderAnnounce();$('annText').value=siteState.announcement;
+    $('siteNote').textContent=siteState.announcement?'Banner saved.':'Banner removed.';
+  }catch(e){$('siteNote').textContent=e.message}
+}
+$('annSave').onclick=()=>saveAnnouncement($('annText').value.trim());
+$('annClear').onclick=()=>saveAnnouncement('');
+$('scorePause').onchange=async()=>{
+  const on=$('scorePause').checked;
+  $('siteNote').textContent='';
+  try{await admCall('setScoresPaused',{on});siteState.scoresPaused=on;$('siteNote').textContent=on?'Score submissions are paused.':'Score submissions are back on.'}
+  catch(e){$('scorePause').checked=!on;$('siteNote').textContent=e.message}
+};
+$('signOutBtn').onclick=async()=>{
+  const username=$('signOutName').value.trim();
+  $('siteNote').textContent='';
+  if(!username){$('siteNote').textContent='Enter a username.';return}
+  if(!confirm('Sign '+username+' out everywhere?'))return;
+  try{const j=await admCall('signOutUser',{username});$('siteNote').textContent='Signed out '+username+' ('+j.signedOut+' session'+(j.signedOut===1?'':'s')+').';$('signOutName').value=''}
+  catch(e){$('siteNote').textContent=e.message}
 };

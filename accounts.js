@@ -92,6 +92,17 @@ function createAccountStore(accAdapter, sesAdapter, blkAdapter) {
       return { key: s.key, owner, admin: owner || !!acc.isAdmin, account: publicAccount(acc) };
     },
     // Owner only (checked in index.js): make an account an admin, or take that away
+    // Ends every session this player has (their next request asks them to sign in again).
+    signOutUser(username) {
+      if (isOwner(username)) return { ok: false, error: 'The owner cannot be signed out.' };
+      const k = key(username);
+      if (!accounts.get(k)) return { ok: false, error: 'No such account.' };
+      let n = 0;
+      for (const [token, s] of [...sessions.entries()]) {
+        if (s.key === k) { sessions.delete(token); sesAdapter.del(token); n++; }
+      }
+      return { ok: true, signedOut: n };
+    },
     setAdmin(username, on) {
       if (isOwner(username)) return { ok: false, error: 'The owner is always an admin.' };
       const k = key(username);

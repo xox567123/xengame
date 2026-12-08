@@ -139,7 +139,10 @@ VS.hud = (function () {
         <p>A sprawling, open city after dark. Steal cars, dodge the police, take on contracts and build your fortune.</p>
         <div class="keys">
           <div><b>W A S D</b></div><div>Walk, or drive the car</div>
-          <div><b>Mouse drag</b></div><div>Look around (also Q / E)</div>
+          <div><b>Mouse</b></div><div>Look (click the game to lock the mouse)</div>
+          <div><b>V</b></div><div>Switch first / third person</div>
+          <div><b>C</b></div><div>Crouch (on foot)</div>
+          <div><b>Q</b></div><div>Melee strike</div>
           <div><b>Right click</b></div><div>Aim down sights</div>
           <div><b>Left click / F</b></div><div>Shoot</div>
           <div><b>1 2 3 4</b></div><div>Pistol, SMG, shotgun, rifle</div>

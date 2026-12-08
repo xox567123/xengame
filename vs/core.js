@@ -116,7 +116,8 @@ addEventListener('mouseup', e => {
 addEventListener('mousemove', e => {
   VS.input.mouseX = e.clientX;
   VS.input.mouseY = e.clientY;
-  if (VS.input.lmb || VS.input.rmb) {
+  // Look around while a button is held, or freely while the pointer is locked (first person).
+  if (VS.input.lmb || VS.input.rmb || document.pointerLockElement) {
     VS.input.dragDX += e.movementX || 0;
     VS.input.dragDY += e.movementY || 0;
   }

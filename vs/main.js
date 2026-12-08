@@ -23,6 +23,17 @@ VS.camera = (function () {
   const tmpTarget = new THREE.Vector3();
   C.update = function (dt) {
     const P = VS.player;
+    // First person on foot: the eye-level rig in fps.js takes over.
+    if (VS.fps && VS.fps.active(P)) {
+      VS.fps.cameraUpdate(dt, cam, P);
+      C.fov = VS.damp(C.fov, C.fovTarget || 74, 10, dt);
+      if (Math.abs(cam.fov - C.fov) > 0.05) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
+      cam.getWorldDirection(tmpDir);
+      C.dir.x = tmpDir.x; C.dir.y = tmpDir.y; C.dir.z = tmpDir.z;
+      C.origin.x = cam.position.x; C.origin.y = cam.position.y; C.origin.z = cam.position.z;
+      C.forward.x = tmpDir.x; C.forward.z = tmpDir.z;
+      return;
+    }
     const car = P.car;
     const dragging = VS.input.dragDX !== 0 || VS.input.dragDY !== 0;
     if (dragging) C.dragT = 0; else C.dragT += dt;
@@ -288,6 +299,7 @@ VS.main = (function () {
     updateEnvironment(dt);
     // Player first, so the camera and AI see the latest position.
     P.update(dt, VS.input);
+    VS.fps.update(dt, P, VS.input);
     VS.vehicles.update(dt, P.car);
     VS.human.update(dt, P);
     VS.camera.update(dt);
@@ -331,6 +343,7 @@ VS.main = (function () {
     VS.heli.init(scene);
     VS.hud.init();
     VS.extrasHud.init();
+    VS.fps.init(scene, VS.camera.cam, renderer.domElement);
     VS.player.spawnHuman(VS.world.spawn.x, VS.world.spawn.z);
     VS.combat.select('pistol');
     VS.camera.update(0.5);

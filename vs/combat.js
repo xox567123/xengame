@@ -222,6 +222,7 @@ VS.combat = (function () {
     if (!WEAPONS[name] || !unlocked[name]) return;
     current = name;
     VS.human.setGun(VS.player.human.parts, name);
+    if (VS.fps) VS.fps.setWeapon(name);
     VS.bus.emit('weapon', { name: WEAPONS[name].name, mag: ammo[name].mag, reserve: ammo[name].reserve });
   };
   CM.grenadeCount = 3;
@@ -291,7 +292,7 @@ VS.combat = (function () {
       const h = best.obj;
       const amount = dmg * (best.head ? 2.2 : 1);
       if (h === VS.player.human) {
-        VS.player.damage(amount, 'gunfire');
+        VS.player.damage(amount, 'gunfire', { x: ox, z: oz });
       } else {
         const wasDead = h.dead;
         h.damage(amount, shooter === 'player' ? 'player' : 'cop');
@@ -300,6 +301,7 @@ VS.combat = (function () {
         if (h.kind === 'cop' && !wasDead && h.dead && shooter === 'player') VS.wanted.report('killCop', h.x, h.z);
         if (h.kind === 'cop' && !wasDead && !h.dead && shooter === 'player') VS.wanted.report('shootCop', h.x, h.z);
         VS.fx.blood(px, py, pz);
+        VS.bus.emit('hitmark', { head: best.head, kill: h.dead && !wasDead });
       }
     } else if (best.kind === 'car') {
       const c = best.obj;
@@ -360,7 +362,9 @@ VS.combat = (function () {
     const muzzleX = ox + dx0 * 0.8, muzzleY = oy + dy0 * 0.8, muzzleZ = oz + dz0 * 0.8;
     VS.fx.flash(muzzleX, muzzleY, muzzleZ);
     const pellets = w.pellets;
-    const inCarPenalty = P.car ? 2.2 : 1;
+    // Spread depends on movement, stance, aiming and bloom (see fps.js).
+    const inCarPenalty = VS.fps ? VS.fps.spreadMul(P) : (P.car ? 2.2 : 1);
+    if (VS.fps) VS.fps.onShot(current);
     for (let p = 0; p < pellets; p++) {
       const sx = (VS.rnd() - 0.5) * 2 * w.spread * inCarPenalty;
       const sy = (VS.rnd() - 0.5) * 2 * w.spread * inCarPenalty;
@@ -385,6 +389,7 @@ VS.combat = (function () {
     if (reloadT > 0 || a.mag === w.mag || a.reserve <= 0) return;
     reloadT = w.reload;
     VS.audio.reload();
+    VS.bus.emit('reload', { time: w.reload });
     VS.toast('Reloading...', w.reload * 1000);
   };
 
@@ -417,7 +422,7 @@ VS.combat = (function () {
     }
     if (VS.player.human && !VS.player.dead) {
       const d = VS.dist(VS.player.x, VS.player.z, x, z);
-      if (d < radius) VS.player.damage(dmg * 0.7 * (1 - d / radius), 'explosion');
+      if (d < radius) VS.player.damage(dmg * 0.7 * (1 - d / radius), 'explosion', { x: x, z: z });
     }
     for (const c of VS.vehicles.list) {
       if (c.dead || c === source) continue;
@@ -453,7 +458,7 @@ VS.combat = (function () {
         const cr = VS.vehicles.raycast(ox, oy, oz, dx, dy, dz, d + 2);
         if (!cr && VS.rnd() < acc) {
           const dmg = dmgBase * (1 - Math.min(0.5, d / 120));
-          player.damage(dmg / pellets * 1.8 + 1, 'gunfire');
+          player.damage(dmg / pellets * 1.8 + 1, 'gunfire', { x: ox, z: oz });
           VS.fx.blood(tx, 1.2, tz);
         }
       }

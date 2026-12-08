@@ -198,6 +198,7 @@ VS.human = (function () {
       this.hp -= amount;
       this.lastHit = 0;
       if (this.kind === 'ped') { this.state = 'flee'; this.fleeT = 6; }
+      if (this.kind === 'cop') { this.retreatT = 1.5; this.aware = 1; }
       if (this.hp <= 0) { this.die(cause); return true; }
       if (this.kind === 'player') VS.bus.emit('playerHurt', { amount: amount, cause: cause });
       return false;
@@ -298,6 +299,9 @@ VS.human = (function () {
     if (d > wantDist + 4) { mx = dx / d; mz = dz / d; moving = true; }
     else if (d < wantDist - 4) { mx = -dx / d; mz = -dz / d; moving = true; }
     else { mx = -dz / d * c.strafe || 0; mz = dx / d * c.strafe || 0; moving = Math.abs(c.strafe || 0) > 0.1; }
+    // After being hit, an officer falls back for a moment (suppression).
+    c.retreatT = Math.max(0, (c.retreatT || 0) - dt);
+    if (c.retreatT > 0) { mx = -dx / d; mz = -dz / d; moving = true; }
     if (c.strafe === undefined) c.strafe = VS.rand(-1, 1) > 0 ? 0.8 : -0.8;
     if (VS.R() < dt * 0.4) c.strafe = -c.strafe;
     const sp = (player.inCar ? 4.6 : 3.8) * (d > 60 ? 1.6 : 1);
@@ -308,13 +312,13 @@ VS.human = (function () {
     c.shootT -= dt;
     if (c.reload > 0) { c.reload -= dt; if (c.reload <= 0) c.ammo = c.weapon === 'smg' ? 30 : c.weapon === 'shotgun' ? 6 : 12; }
     if (c.ammo <= 0 && c.reload <= 0) c.reload = 2.0;
-    if (c.shootT <= 0 && c.reload <= 0 && d < 46 && !player.dead) {
-      const seen = VS.combat.clearLine(c.x, 1.5, c.z, player.x, 1.4, player.z);
-      if (seen) {
-        c.shootT = c.weapon === 'shotgun' ? 1.4 : c.weapon === 'smg' ? 0.16 : 0.9;
-        c.ammo--;
-        VS.combat.copShoot(c, player);
-      }
+    // Awareness: an officer needs a moment with a clear line of sight before opening fire.
+    const seen = d < 46 && !player.dead && VS.combat.clearLine(c.x, 1.5, c.z, player.x, 1.4, player.z);
+    c.aware = seen ? Math.min(1, (c.aware || 0) + dt * 1.1) : Math.max(0, (c.aware || 0) - dt * 0.4);
+    if (c.shootT <= 0 && c.reload <= 0 && c.aware >= 1 && seen) {
+      c.shootT = c.weapon === 'shotgun' ? 1.4 : c.weapon === 'smg' ? 0.16 : 0.9;
+      c.ammo--;
+      VS.combat.copShoot(c, player);
     }
     if (c.deployTimer > 0) c.deployTimer -= dt;
   }
@@ -483,13 +487,14 @@ VS.player = (function () {
     const L = Math.hypot(mx, mz) || 1;
     mx /= L; mz /= L;
     P.sprint = VS.input.isDown('shift') && moving && !P.aiming;
-    const speed = P.aiming ? 2.1 : P.sprint ? 6.4 : 3.6;
+    const crouchMul = VS.fps && VS.fps.crouching ? 0.5 : 1;
+    const speed = (P.aiming ? 2.1 : P.sprint ? 6.4 : 3.6) * crouchMul;
     P.moving = moving && P.onGround;
     if (moving) {
       P.human.speed = speed;
       P.human.moveBy(mx * speed * dt, mz * speed * dt);
       // Turn toward the movement direction, unless aiming (then face the camera's view).
-      if (!P.aiming) P.h = VS.damp(P.h, Math.atan2(mx, mz), 12, dt);
+      if (!P.aiming && !(VS.fps && VS.fps.enabled)) P.h = VS.damp(P.h, Math.atan2(mx, mz), 12, dt);
       // Footsteps: quicker when sprinting, softer when aiming.
       P.stepT = (P.stepT || 0) - dt;
       if (P.stepT <= 0 && P.onGround) {
@@ -497,7 +502,8 @@ VS.player = (function () {
         VS.audio.noise(0.06, 700 + VS.rnd() * 300, 1.2, P.sprint ? 0.22 : 0.12, 'lowpass');
       }
     }
-    if (P.aiming) P.h = VS.damp(P.h, Math.atan2(-fx, -fz), 16, dt);
+    // In first person, or aiming, the body faces where the camera looks.
+    if (P.aiming || (VS.fps && VS.fps.enabled)) P.h = VS.damp(P.h, Math.atan2(-fx, -fz), 16, dt);
     // Jump and gravity.
     if (VS.input.wasPressed(' ') && P.onGround) { P.vy = 7.2; P.onGround = false; }
     P.vy -= C.GRAVITY * dt;
@@ -521,7 +527,8 @@ VS.player = (function () {
     P.damage(200, 'wreck');
   }
 
-  P.damage = function (amount, cause) {
+  // src (optional) is where the damage came from, so the HUD can show a direction.
+  P.damage = function (amount, cause, src) {
     if (P.dead) return;
     P.lastHurt = 0;
     // Armour soaks up 65% of incoming damage until it runs out.
@@ -532,7 +539,7 @@ VS.player = (function () {
     }
     P.hp -= amount;
     P.shake = Math.min(1.2, P.shake + amount * 0.02);
-    VS.bus.emit('playerHurt', { amount: amount, cause: cause });
+    VS.bus.emit('playerHurt', { amount: amount, cause: cause, src: src || null });
     if (P.hp <= 0) {
       P.hp = 0;
       P.dead = true;

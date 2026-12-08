@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','heistnight','skypatrol'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','heistnight','skypatrol','dungeon'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -483,6 +483,10 @@ reg({id:'skypatrol',name:'Sky Patrol',genre:'3D Dogfight',emoji:'✈️',tag:'ar
  desc:'Fly a jet over an archipelago at war. Dogfight enemy jets, lock missiles, bomb-proof the cities, and fly the ring course.',
  thumb(g){g.fillStyle='#9fd3f2';g.fillRect(0,0,900,560);g.fillStyle='#1d5f9a';g.fillRect(0,330,900,230);g.fillStyle='#4f8a3d';g.beginPath();g.ellipse(300,330,220,70,0,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('SKY PATROL',450,250);g.fillStyle='#3c7fd1';g.beginPath();g.moveTo(620,200);g.lineTo(720,220);g.lineTo(620,240);g.lineTo(600,220);g.closePath();g.fill()}});
 
+reg({id:'dungeon',name:'Dungeon Descent',genre:'3D Roguelike',emoji:'🗡️',tag:'arcade',bg:'#050608',iframe:'games3d/dungeon/index.html',badge:'3D',
+ desc:'First-person dungeon crawl. Explore fog-filled floors, fight monsters, loot gear and cast spells. Death is permanent: go as deep as you can.',
+ thumb(g){g.fillStyle='#050608';g.fillRect(0,0,900,560);g.fillStyle='#2a2622';for(let i=0;i<6;i++)for(let j=0;j<4;j++){if((i+j)%3!==1)g.fillRect(60+i*140,50+j*120,120,100);}g.fillStyle='#ff8a2a';g.beginPath();g.arc(450,300,70,0,TAU);g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.fillStyle='#ffb13b';g.fillRect(430,290,40,20);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('DUNGEON DESCENT',450,130);g.textAlign='start';}
+});
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
  desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',
  thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});

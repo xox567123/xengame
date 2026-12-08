@@ -472,7 +472,7 @@ reg({id:'adventure',name:'Adventure Quest',genre:'Idle RPG',emoji:'⚔️',tag:'
  thumb(g){g.fillStyle='#121a2e';g.fillRect(0,0,900,560);g.fillStyle='#39e6c3';g.font='900 44px system-ui';g.textAlign='center';g.fillText('⚔️  ADVENTURE QUEST',450,250);g.fillStyle='#8da0c0';g.font='600 22px system-ui';g.fillText('jobs · dungeons · bosses · prestige',450,300)}});
 
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
- desc:'A sprawling top-down crime city. Steal cars, dodge the police, make deliveries and build your fortune.',
+ desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',
  thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});
 
 /* ---- 17. RACING: Night Circuit ---- */

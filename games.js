@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -470,6 +470,10 @@ reg({id:'td',name:'Zombie Defense',genre:'Tower Defense',emoji:'🧟',tag:'strat
 reg({id:'adventure',name:'Adventure Quest',genre:'Idle RPG',emoji:'⚔️',tag:'strategy',bg:'#121a2e',iframe:'adventure.html',badge:'PRO',
  desc:'Pick a job, earn money, raid dungeons, beat bosses and prestige for permanent bonuses.',
  thumb(g){g.fillStyle='#121a2e';g.fillRect(0,0,900,560);g.fillStyle='#39e6c3';g.font='900 44px system-ui';g.textAlign='center';g.fillText('⚔️  ADVENTURE QUEST',450,250);g.fillStyle='#8da0c0';g.font='600 22px system-ui';g.fillText('jobs · dungeons · bosses · prestige',450,300)}});
+
+reg({id:'pitracer',name:'Pit Stop Racer',genre:'3D Racing',emoji:'🏁',tag:'arcade',bg:'#1b1f2a',iframe:'games3d/racer/index.html',badge:'3D',
+ desc:'Three laps of arcade racing on three circuits. Drift the corners, use nitro, and pull into the pit box to repair damage.',
+ thumb(g){g.fillStyle='#1b1f2a';g.fillRect(0,0,900,560);g.strokeStyle='#ffffff';g.lineWidth=22;g.beginPath();g.ellipse(450,290,300,190,0,0,TAU);g.stroke();g.strokeStyle='#ff7a1a';g.lineWidth=4;g.stroke();g.fillStyle='#ffd23a';g.fillRect(560,250,46,26);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('PIT STOP RACER',450,520)}});
 
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
  desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',

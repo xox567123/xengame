@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pit Stop Racer</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Arial,system-ui,sans-serif}#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 26px Impact,Arial,sans-serif;letter-spacing:2px;color:#7dff8a;background:#0b0f18;z-index:50}</style>
+</head><body>
+<div id="app"></div>
+<div id="g3Loading" style="display:none"></div>
+<script>
+// Loads three.js and the shared helpers, then the game, which checks premium first.
+(function () {
+  var s = document.createElement('div');
+  s.id = 'loading'; s.textContent = 'LOADING PIT STOP RACER…';
+  document.body.appendChild(s);
+  function load(list, done) {
+    var i = 0;
+    (function next() {
+      if (i >= list.length) { done(); return; }
+      var el = document.createElement('script');
+      el.src = list[i++];
+      el.onload = next;
+      el.onerror = function () { s.textContent = 'Could not load ' + el.src; };
+      document.body.appendChild(el);
+    })();
+  }
+  load(['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', '../lib.js'], function () {
+    G3.bootPage('PIT STOP RACER', ['./track.js', './car.js', './scenery.js', './fx.js', './ghost.js', './extras.js', './race.js'], function () {
+      s.remove();
+      RACE.Game.boot();
+    });
+  });
+})();
+</script>
+</body></html>

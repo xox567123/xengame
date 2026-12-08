@@ -191,19 +191,20 @@ reg({id:'rpg',name:'Crypt Crawler',genre:'Roguelite RPG',emoji:'⚔️',tag:'rpg
 
 /* ---- 3. SNAKE: Neon Snake ---- */
 reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
- desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food; speed climbs as you grow.',
+ desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food. Press M to choose Steady speed (never speeds up) or Speeds up as you grow.',
  thumb(g){g.fillStyle='#071016';g.fillRect(0,0,900,560);g.strokeStyle='#39e6c3';g.lineWidth=26;g.lineJoin='round';g.lineCap='round';g.beginPath();g.moveTo(180,420);g.lineTo(180,250);g.lineTo(420,250);g.lineTo(420,140);g.lineTo(640,140);g.stroke();g.fillStyle='#ff4d6d';g.beginPath();g.arc(760,360,24,0,TAU);g.fill()},
  make(api){const GS=28,CW=Math.floor(W/GS),CH=Math.floor(H/GS),OX=(W-CW*GS)/2,OY=(H-CH*GS)/2;
-  let snake,dir,ndir,food,acc,speed,gro;
+  let snake,dir,ndir,food,acc,speed,gro,steady=false;
   function place(){while(1){food=[ri(0,CW-1),ri(0,CH-1)];if(!snake.some(s=>s[0]===food[0]&&s[1]===food[1]))break}}
   function reset(){snake=[[5,7],[4,7],[3,7]];dir=[1,0];ndir=[1,0];acc=0;speed=8;gro=0;place();api.setScore(0)}
   this.start=reset;
-  this.key=(c,d)=>{if(!d)return;const m={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]}[c];if(m&&(m[0]!==-dir[0]||m[1]!==-dir[1]))ndir=m};
-  this.pointer=(x,y,type)=>{if(type!=='down')return;const hx=OX+snake[0][0]*GS,hy=OY+snake[0][1]*GS,dx=x-hx,dy=y-hy;if(Math.abs(dx)>Math.abs(dy)){if(Math.sign(dx)!==-dir[0])ndir=[Math.sign(dx),0]}else{if(Math.sign(dy)!==-dir[1])ndir=[0,Math.sign(dy)]}};
+  this.key=(c,d)=>{if(!d)return;if(c==='KeyM'){steady=!steady;return}const m={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]}[c];if(m&&(m[0]!==-dir[0]||m[1]!==-dir[1]))ndir=m};
+  this.pointer=(x,y,type)=>{if(type!=='down')return;if(x>W-260&&y<40){steady=!steady;return}const hx=OX+snake[0][0]*GS,hy=OY+snake[0][1]*GS,dx=x-hx,dy=y-hy;if(Math.abs(dx)>Math.abs(dy)){if(Math.sign(dx)!==-dir[0])ndir=[Math.sign(dx),0]}else{if(Math.sign(dy)!==-dir[1])ndir=[0,Math.sign(dy)]}};
   this.update=dt=>{acc+=dt;const iv=1/speed;if(acc<iv)return;acc-=iv;dir=ndir;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
    if(h[0]<0||h[1]<0||h[0]>=CW||h[1]>=CH||snake.some(s=>s[0]===h[0]&&s[1]===h[1])){noise(.3,.15,500,80);api.over('GAME OVER','Length '+snake.length,'Score '+api.getScore());return}
-   snake.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){api.add(10);gro+=2;speed=Math.min(20,8+snake.length*.25);place();beep(700+snake.length*8,.08,'square',.05,1100)}else if(gro>0)gro--;else snake.pop()};
+   snake.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){api.add(10);gro+=2;speed=steady?8:Math.min(20,8+snake.length*.25);place();beep(700+snake.length*8,.08,'square',.05,1100)}else if(gro>0)gro--;else snake.pop()};
   this.render=g=>{
+    g.save();g.fillStyle=steady?'#7dff8a':'#8da0c0';g.font='700 14px system-ui';g.textAlign='right';g.fillText((steady?'Steady speed (constant)':'Speeds up as you grow')+'  ·  M to switch',W-16,26);g.restore();
     // Bright grid and border so the walls and the play area are easy to see
     g.strokeStyle='#2c6b7d';g.lineWidth=1;for(let x=0;x<=CW;x++){g.beginPath();g.moveTo(OX+x*GS,OY);g.lineTo(OX+x*GS,OY+CH*GS);g.stroke()}for(let y=0;y<=CH;y++){g.beginPath();g.moveTo(OX,OY+y*GS);g.lineTo(OX+CW*GS,OY+y*GS);g.stroke()}
     g.save();g.strokeStyle='#39ffd0';g.lineWidth=5;g.shadowColor='#39ffd0';g.shadowBlur=14;g.strokeRect(OX-2,OY-2,CW*GS+4,CH*GS+4);g.restore();
@@ -243,9 +244,9 @@ reg({id:'breakout',name:'Brick Storm',genre:'Arcade',emoji:'🧱',tag:'arcade',b
 reg({id:'invaders',name:'Void Invaders',genre:'Shooter',emoji:'👾',tag:'shooter',bg:'#06070f',
  desc:'Rows of aliens march down the screen. Blast them before they reach you.',hint:'← → or A/D to move, Space or click to shoot. Clear each wave.',
  thumb(g){g.fillStyle='#06070f';g.fillRect(0,0,900,560);g.fillStyle='#39e6c3';for(let r=0;r<3;r++)for(let c=0;c<8;c++){const x=120+c*90,y=90+r*70;g.fillRect(x-20,y-14,40,28);g.fillStyle='#06070f';g.fillRect(x-12,y-6,8,8);g.fillRect(x+4,y-6,8,8);g.fillStyle='#39e6c3'}g.fillStyle='#ffe14d';g.fillRect(430,470,40,22);g.fillRect(445,450,10,20)},
- make(api){let ship,bullets,ebul,mobs,dir,wave,lives,cool,moveT;
+ make(api){let ship,bullets,ebul,mobs,dir,wave,lives,cool,moveT,waveDone=false,nextT=0;
   function build(){mobs=[];const rows=3+Math.min(3,Math.floor(wave/2)),cols=9;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)mobs.push({x:140+c*72,y:70+r*56,r,alive:true});dir=1;moveT=0}
-  function reset(){ship={x:W/2};bullets=[];ebul=[];wave=1;lives=3;cool=0;build();api.setScore(0)}
+  function reset(){ship={x:W/2};bullets=[];ebul=[];wave=1;lives=3;cool=0;waveDone=false;nextT=0;build();api.setScore(0)}
   this.start=reset;
   function shoot(){if(cool>0)return;cool=.28;bullets.push({x:ship.x,y:H-70});beep(900,.06,'square',.04,1400)}
   this.key=(c,d)=>{if(d&&c==='Space')shoot()};
@@ -260,7 +261,9 @@ reg({id:'invaders',name:'Void Invaders',genre:'Shooter',emoji:'👾',tag:'shoote
    bullets=bullets.filter(b=>b.y>-10);ebul=ebul.filter(b=>b.y<H+10);
    for(const b of bullets)for(const m of live)if(m.alive&&Math.abs(b.x-m.x)<24&&Math.abs(b.y-m.y)<18){m.alive=false;b.y=-99;api.add(10+m.r*2);beep(300,.08,'square',.05,120);noise(.1,.08,1400,300)}
    for(const b of ebul)if(Math.abs(b.x-ship.x)<22&&b.y>H-74&&b.y<H-40){b.y=H+99;lives--;noise(.25,.14,500,90);if(lives<=0){api.over('DESTROYED','Wave '+wave,'Score '+api.getScore());return}}
-   if(!mobs.some(m=>m.alive)){wave++;api.add(100);build()}};
+   // One bonus per cleared wave. The next wave arrives after a short pause, so an empty screen never pays out twice.
+    if(!waveDone&&!mobs.some(m=>m.alive)){waveDone=true;nextT=1;api.add(100)}
+    else if(waveDone){nextT-=dt;if(nextT<=0){waveDone=false;wave++;build()}}};
   this.render=g=>{for(const m of mobs){if(!m.alive)continue;g.fillStyle=['#39e6c3','#ffe14d','#ff6ea0','#7b5cff','#4da6ff','#ffb24d'][m.r%6];g.fillRect(m.x-20,m.y-13,40,26);g.fillStyle='#06070f';g.fillRect(m.x-11,m.y-5,7,7);g.fillRect(m.x+4,m.y-5,7,7)}
    g.fillStyle='#ffe14d';g.fillRect(ship.x-20,H-60,40,20);g.fillRect(ship.x-6,H-76,12,18);
    g.fillStyle='#fff';for(const b of bullets)g.fillRect(b.x-2,b.y-10,4,14);g.fillStyle='#ff6b4d';for(const b of ebul)g.fillRect(b.x-2,b.y,4,12);

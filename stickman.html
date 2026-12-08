@@ -61,6 +61,7 @@ canvas{display:block}
   <button class="opt" data-mode="normal">Normal: the classic run</button>
   <button class="opt" data-mode="gauntlet">Gauntlet: 1.5x damage taken, double coins, elite waves</button>
   <button class="opt" data-mode="hard">Hardcore: double damage taken, double prices, 200 max HP</button>
+  <button class="opt" id="modesCancel" style="text-align:center">Cancel</button>
   <p class="note">Picking a mode starts a fresh run.</p>
 </div></div>
 
@@ -216,7 +217,7 @@ function nextWave(){
   if(S.wave>S.best){S.best=S.wave;try{localStorage.setItem('stickman_best',S.best)}catch(e){}}
   if(S.wave%50===0){spawnBoss(Math.floor(S.wave/50));S.queue=[]}else S.queue=composition(S.wave);
   S.spawnT=.5;
-  if(S.wave%10===0&&S.wave%50!==0){const b=Math.round(S.wave*20*mult().coinMult);S.coins+=b;say('WAVE '+S.wave+' BONUS +'+b+' COINS',2600);return}
+  if(S.wave%10===0&&S.wave%50!==0){const b=Math.round(S.wave*10*mult().coinMult);S.coins+=b;say('WAVE '+S.wave+' BONUS +'+b+' COINS',2600);return}
   say(S.wave%50===0?'BOSS WAVE '+S.wave:'WAVE '+S.wave,2200);
 }
 function updateSpawn(dt){
@@ -232,7 +233,7 @@ function updateSpawn(dt){
 function killEnemy(e){
   if(e.dead)return;
   e.dead=true;S.kills++;SFX.kill();burst(e.x,GY-40*e.sz,'#b00000',e.boss?40:16);
-  for(let i=0;i<e.coin;i++)COINS.push({id:Math.random(),x:e.x+(Math.random()-.5)*20,y:GY-30*e.sz,vx:(Math.random()-.5)*260,vy:-(260+Math.random()*240),life:25});
+  for(let i=0;i<Math.max(1,Math.round(e.coin*.4));i++)COINS.push({id:Math.random(),x:e.x+(Math.random()-.5)*20,y:GY-30*e.sz,vx:(Math.random()-.5)*260,vy:-(260+Math.random()*240),life:25});
   if(e.boss&&!S.owned.super&&Math.random()<.1){S.owned.super=true;S.equipped='super';say('SUPER SWORD DROPPED!',3000)}
 }
 function attackHit(){
@@ -241,7 +242,7 @@ function attackHit(){
     if(e.dead)continue;
     if(Math.abs(e.x-P.x)>sw.range+18*e.sz)continue;
     hit=true;
-    const dmg=Math.round((sw.dmg+swBonus(S.equipped))*mult().dealMult*(e.shield&&S.equipped!=='super'?.35:1)*(S.rage>0?2:1));
+    const dmg=Math.round((sw.dmg+swBonus(S.equipped))*mult().dealMult*(e.shield&&S.equipped!=='super'?.35:1)*(S.rage>0?2:1)*(skinPerk()==='damage'?1.15:1));
     if(S.equipped==='lightning'&&!e.boss&&Math.random()<.1)e.hp=0;   // 10% one-tap
     else e.hp-=dmg;
     e.flash=.12;e.x+=Math.sign(e.x-P.x)*(e.boss?3:14);
@@ -266,7 +267,7 @@ function swingAt(p){return p<.45?lerp(-2.4,1.5,Math.pow(p/.45,.6)):lerp(1.5,1.1,
 function updatePlayer(dt){
   const Lf=keys.ArrowLeft||keys.KeyA,Rt=keys.ArrowRight||keys.KeyD,Up=keys.ArrowUp||keys.KeyW,Dn=keys.ArrowDown||keys.KeyS;
   const dir=(Rt?1:0)-(Lf?1:0);
-  if(dir){P.face=dir;P.x+=dir*WALK*dt;P.walk+=dt*10}
+  if(dir){P.face=dir;P.x+=dir*WALK*dt*(skinPerk()==='speed'?1.12:1);P.walk+=dt*10}
   P.x=clamp(P.x,22,W-22);
   if(S.fly){
     if(Up)P.y-=FLYSP*dt;if(Dn)P.y+=FLYSP*dt;
@@ -303,22 +304,31 @@ function updateEnemies(dt){
     }
     if(!e.ranged&&!e.bomber&&d<e.range+18*e.sz){any=true;e.atk=.35;dmg+=e.boss?e.dmg*.5:e.dmg}
   }
+  // Enemies wind up before they strike. Press Q in the last moment of the wind-up to parry.
   if(any&&S.hitCd<=0){
-    S.hitCd=.6;
-    const lvl=armorLevel(),red=lvl?ARMOR[lvl].red:1;
-    const taken=S.shieldT>0?0:Math.round(dmg*mult().takeMult*red);
-    S.hp-=taken;P.flash=.25;shake=Math.max(shake,.25);burst(P.x,GY-40,'#b00000',10);SFX.hurt();
-    if(S.hp<=0){S.hp=0;die()}
-  }
+    if(!S.windupOn){S.windupOn=true;S.windup=PARRY_WINDUP;S.parryArmed=false;say('ENEMY STRIKING · press Q to parry',PARRY_WINDUP*1000)}
+    S.windup-=dt;
+    if(S.windup<=0){
+      S.windupOn=false;S.hitCd=.6;
+      const parried=S.parryArmed;S.parryArmed=false;
+      if(parried)parrySuccess();
+      const ghost=!parried&&skinPerk()==='dodge'&&Math.random()<.15;
+      if(ghost)say('DODGED',900);
+      const lvl=armorLevel(),red=lvl?ARMOR[lvl].red:1;
+      const taken=(S.shieldT>0||parried||ghost)?0:Math.round(dmg*mult().takeMult*red);
+      if(taken>0){S.hp-=taken;P.flash=.25;shake=Math.max(shake,.25);burst(P.x,GY-40,'#b00000',10);SFX.hurt()}
+      if(S.hp<=0){S.hp=0;die()}
+    }
+  }else if(S.windupOn&&!any){S.windupOn=false;S.parryArmed=false}
   for(let i=E.length-1;i>=0;i--)if(E[i].dead)E.splice(i,1);
 }
 function updateCoins(dt){
   for(let i=COINS.length-1;i>=0;i--){
     const c=COINS[i];c.life-=dt;
     const dx=P.x-c.x,dy=(P.y-30)-c.y,d=Math.hypot(dx,dy)||1;
-    if(d<(S.magnetT>0?460:160)){c.x+=dx/d*520*dt;c.y+=dy/d*520*dt}
+    if(S.magnetT>0||d<160){const sp=S.magnetT>0?Math.max(520,d*1.6):520;c.x+=dx/d*sp*dt;c.y+=dy/d*sp*dt}
     else{c.vy+=G*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.y>GY-6){c.y=GY-6;c.vy*=-.35;c.vx*=.6}}
-    if(d<26){S.coins+=mult().coinMult;SFX.coin();COINS.splice(i,1);continue}
+    if(d<26){S.coins+=mult().coinMult*(skinPerk()==='coins'&&Math.random()<.25?2:1);SFX.coin();COINS.splice(i,1);continue}
     if(c.life<=0)COINS.splice(i,1);
   }
 }
@@ -344,6 +354,7 @@ function update(dt){
 /* ================= RUN CONTROL ================= */
 function resetRun(){
   const m=mult();
+  S.buys={maxhp:0,heal:0,regen:0};
   S.hp=S.maxHp=m.hpMax;S.regen=0;S.coins=0;S.kills=0;S.wave=0;S.dead=false;S.fly=S.fly;
   S.owned={normal:false,fire:false,super:false,lightning:false,ice:false,venom:false,plasma:false};S.equipped='none';
   S.armorOwned=[false,false,false,false];S.queue=[];S.spawnN=0;S.hitCd=0;S.skipLocked=false;S.keyPaused=false;
@@ -448,10 +459,10 @@ function renderShop(){
     }
     const n=document.createElement('p');n.className='note';n.textContent='The best armor you own is worn automatically.';L.appendChild(n);
   }else if(curTab==='sk'){renderSkins(L)}else{
-    const pMax=price(100),pHeal=price(100),pRegen=price(200);
-    L.appendChild(btn('Max HP +20 - '+pMax+' coins',S.coins<pMax,()=>{if(S.coins>=pMax){S.coins-=pMax;S.maxHp+=20;SFX.buy();renderShop()}}));
-    L.appendChild(btn('Heal +30 - '+pHeal+' coins',S.coins<pHeal||S.hp>=S.maxHp,()=>{if(S.coins>=pHeal&&S.hp<S.maxHp){S.coins-=pHeal;S.hp=Math.min(S.maxHp,S.hp+30);SFX.buy();renderShop()}}));
-    L.appendChild(btn('Regen +1 HP/sec - '+pRegen+' coins (while enemies are on screen)',S.coins<pRegen,()=>{if(S.coins>=pRegen){S.coins-=pRegen;S.regen+=1;SFX.buy();renderShop()}}));
+    const bu=S.buys||(S.buys={maxhp:0,heal:0,regen:0});const pMax=price(100*(1+bu.maxhp*.6)),pHeal=price(60*(1+bu.heal*.5)),pRegen=price(200*(1+bu.regen*.8));
+    L.appendChild(btn('Max HP +20 - '+pMax+' coins',S.coins<pMax,()=>{if(S.coins>=pMax){S.coins-=pMax;S.maxHp+=20;bu.maxhp++;SFX.buy();renderShop()}}));
+    L.appendChild(btn('Heal +30 - '+pHeal+' coins',S.coins<pHeal||S.hp>=S.maxHp,()=>{if(S.coins>=pHeal&&S.hp<S.maxHp){S.coins-=pHeal;S.hp=Math.min(S.maxHp,S.hp+30);bu.heal++;SFX.buy();renderShop()}}));
+    L.appendChild(btn('Regen +1 HP/sec - '+pRegen+' coins (while enemies are on screen)',S.coins<pRegen,()=>{if(S.coins>=pRegen){S.coins-=pRegen;S.regen+=1;bu.regen++;SFX.buy();renderShop()}}));
   }
 }
 function renderSwords(){
@@ -600,11 +611,11 @@ const DAY=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-
 const SET=Object.assign({shake:true,dmgNums:true,weather:true,tips:true},ls.get('stickman_set',{}));
 const SKINS={
   white:  {name:'Classic White',  color:'#ffffff',price:0,   glow:null},
-  gold:   {name:'Golden Knight',  color:'#ffd23a',price:300, glow:'#ffb300'},
-  neon:   {name:'Neon Runner',    color:'#39ff88',price:500, glow:'#39ff88'},
-  ghost:  {name:'Ghost',          color:'#c8d8ff',price:400, glow:'#9fb5ff'},
-  crimson:{name:'Crimson Ronin',  color:'#ff5252',price:600, glow:'#ff0000'},
-  void:   {name:'Void Walker',    color:'#b04dff',price:900, glow:'#b04dff'}
+  gold:   {name:'Golden Knight',  color:'#ffd23a',price:300, glow:'#ffb300',perk:'coins',perkText:'25% chance to pick up double coins'},
+  neon:   {name:'Neon Runner',    color:'#39ff88',price:500, glow:'#39ff88',perk:'speed',perkText:'+12% movement speed'},
+  ghost:  {name:'Ghost',          color:'#c8d8ff',price:400, glow:'#9fb5ff',perk:'dodge',perkText:'15% chance to dodge an enemy strike'},
+  crimson:{name:'Crimson Ronin',  color:'#ff5252',price:600, glow:'#ff0000',perk:'damage',perkText:'+15% sword damage'},
+  void:   {name:'Void Walker',    color:'#b04dff',price:900, glow:'#b04dff',perk:'parry',perkText:'Longer parry window and bigger parry bonus'}
 };
 const ACH={
   firstKill:{name:'First Blood',       desc:'Defeat your first enemy',          test:s=>s.totalKills>=1},
@@ -630,7 +641,7 @@ let STAT=Object.assign({totalKills:0,bossKills:0,shieldKills:0,archerKills:0,bom
 let ACHS=ls.get('stickman_ach',{});
 let SKIN=ls.get('stickman_skin','white');
 let OWNED_SKINS=Object.assign({white:true},ls.get('stickman_skins',{}));
-let SWUP=ls.get('stickman_swup',{});
+let SWUPALL=ls.get('stickman_swup_modes',null)||{};let SWUP=SWUPALL[S.mode]||{};
 let BOARD=ls.get('stickman_board',[]);
 function newMissions(){return{day:DAY(),list:[
   {id:'kill',text:'Defeat 40 enemies',target:40,prog:0,reward:250},
@@ -638,7 +649,7 @@ function newMissions(){return{day:DAY(),list:[
   {id:'wave',text:'Reach wave 15',target:15,prog:0,reward:300}],claimed:{}}}
 let MIS=ls.get('stickman_mis',null);
 if(!MIS||MIS.day!==DAY()){MIS=newMissions();ls.set('stickman_mis',MIS)}
-function saveAll(){ls.set('stickman_stats',STAT);ls.set('stickman_ach',ACHS);ls.set('stickman_skin',SKIN);ls.set('stickman_skins',OWNED_SKINS);ls.set('stickman_swup',SWUP);ls.set('stickman_mis',MIS)}
+function saveAll(){ls.set('stickman_stats',STAT);ls.set('stickman_ach',ACHS);ls.set('stickman_skin',SKIN);ls.set('stickman_skins',OWNED_SKINS);SWUPALL[S.mode]=SWUP;ls.set('stickman_swup_modes',SWUPALL);ls.set('stickman_mis',MIS)}
 function setSave(){ls.set('stickman_set',SET)}
 function skinOf(){return SKINS[SKIN]||SKINS.white}
 function swBonus(k){return 4*(SWUP[k]||0)}
@@ -784,7 +795,7 @@ killEnemy=function(e){
   STAT.totalKills++;
   if(comboT>0)comboN++;else comboN=1;
   comboT=3;STAT.bestCombo=Math.max(STAT.bestCombo,comboN);
-  if(comboN>=5){const b=Math.floor(comboN*2*mult().coinMult);S.coins+=b;floatText(e.x,GY-120,'+'+b+' COMBO','#ffd23a')}
+  if(comboN>=5){const b=Math.floor(comboN*mult().coinMult);S.coins+=b;floatText(e.x,GY-120,'+'+b+' COMBO','#ffd23a')}
   if(wasBoss)STAT.bossKills++;
   if(type==='shield')STAT.shieldKills++;
   if(type==='archer')STAT.archerKills++;
@@ -974,7 +985,7 @@ function renderRecords(){
   h('Best runs (top 10)');
   if(!BOARD.length){const e=document.createElement('p');e.className='note';e.textContent='No runs yet. Survive a few waves!';B.appendChild(e)}
   BOARD.forEach((r,i)=>{const e=document.createElement('p');e.className='note';e.style.cssText='margin:3px 0;display:flex;justify-content:space-between';e.innerHTML=`<span>${i+1}. wave ${r.wave} · ${r.kills} kills</span><b>${r.mode}</b>`;B.appendChild(e)});
-  const reset=btn('Erase all records and achievements',false,()=>{if(!confirm('Erase stats, achievements and records?'))return;STAT={totalKills:0,bossKills:0,shieldKills:0,archerKills:0,bombKills:0,bestCombo:0,maxCoins:0,skinsBought:0,dashes:0,deaths:0,runs:0,coinsEarned:0,orbs:0,sharpens:0};ACHS={};BOARD=[];saveAll();addBoard&&ls.set('stickman_board',BOARD);renderRecords()});
+  const reset=btn('Erase all records and achievements',false,()=>{if(!confirm('Erase stats, achievements and records?'))return;STAT={totalKills:0,bossKills:0,shieldKills:0,archerKills:0,bombKills:0,bestCombo:0,maxCoins:0,skinsBought:0,dashes:0,deaths:0,runs:0,coinsEarned:0,orbs:0,sharpens:0};ACHS={};BOARD=[];SWUPALL={};SWUP={};MIS=newMissions();DRONE.owned=false;DRONE.on=false;saveDrone();saveAll();addBoard&&ls.set('stickman_board',BOARD);renderRecords()});
   reset.style.marginTop='14px';B.appendChild(reset);
 }
 $('bTroph').onclick=()=>{renderTrophies();$('trOv').classList.add('on')};
@@ -1264,7 +1275,7 @@ function saveDrone(){ls.set('stickman_drone',DRONE.owned);ls.set('stickman_drone
 function renderGear(L){
   const p=price(DRONE_PRICE);
   if(!DRONE.owned){
-    L.appendChild(btn('Buy Drone companion - '+p+' coins',S.coins<p,()=>{
+    L.appendChild(btn('Buy Drone companion for this run - '+p+' coins',S.coins<p,()=>{
       if(S.coins>=p){S.coins-=p;DRONE.owned=true;DRONE.on=true;saveDrone();SFX.buy();say('Drone online!',1800);renderShop()}
     }));
   }else{
@@ -1587,6 +1598,51 @@ function loop(now){
 // start: pick a mode first
 P.x=W/2;P.y=GY;
 requestAnimationFrame(loop);
+
+// ---------- Stickman Wars: skill-based parry, skin perks, daily quest reset, per-difficulty sword levels, mode cancel ----------
+const PARRY_WINDUP=.45,PARRY_WIN=.22;
+function skinPerk(){return SKINS[SKIN]?SKINS[SKIN].perk:null}
+function parrySuccess(){
+  const bonus=Math.round(8*mult().coinMult*(skinPerk()==='parry'?1.5:1));
+  S.coins+=bonus;STAT.parries=(STAT.parries||0)+1;
+  for(const e of E)if(!e.dead&&Math.abs(e.x-P.x)<e.range+40*e.sz)e.x+=(e.x<P.x?-1:1)*60;
+  say('PERFECT PARRY · +'+bonus+' coins',1400);SFX.coin();burst(P.x,GY-50,'#ffd23a',16);
+}
+addEventListener('keydown',e=>{
+  if(e.code!=='KeyQ'||e.repeat||e.target.tagName==='INPUT')return;
+  if(!S.windupOn||S.dead||S.phase==='idle'||isPaused())return;
+  const win=PARRY_WIN*(skinPerk()==='parry'?1.5:1);
+  if(S.windup<=win){S.parryArmed=true;say('PARRY!',400)}
+  else say('Too early · wait for the strike',500);
+});
+// Skin perks are shown under the skins.
+const _renderSkinsP=renderSkins;
+renderSkins=function(L){
+  _renderSkinsP(L);
+  const n=document.createElement('p');n.className='note';
+  n.textContent='Skin perks: '+Object.keys(SKINS).filter(k=>SKINS[k].perk).map(k=>SKINS[k].name+' · '+SKINS[k].perkText).join('   ');
+  L.appendChild(n);
+};
+// Daily missions reset when the day changes, even if the page stays open.
+function missionsDay(){if(!MIS||MIS.day!==DAY()){MIS=newMissions();ls.set('stickman_mis',MIS)}}
+const _renderTrophiesP=renderTrophies;
+renderTrophies=function(){missionsDay();_renderTrophiesP()};
+const _resetRunP=resetRun;
+resetRun=function(){
+  missionsDay();
+  SWUP=SWUPALL[S.mode]||(SWUPALL[S.mode]={});
+  DRONE.owned=false;DRONE.on=false;saveDrone();
+  _resetRunP();
+};
+// Cancel keeps the current mode and returns to where the player came from.
+$('modesCancel').onclick=()=>{
+  $('modesOv').classList.remove('on');
+  if(S.phase==='idle')resetRun();
+  else if(S.dead)$('goOv').classList.add('on');
+};
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&$('modesOv').classList.contains('on'))$('modesCancel').onclick();
+});
 </script>
 <script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>
 </body></html>

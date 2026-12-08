@@ -229,6 +229,7 @@ if(ctrl){const a=Math.min(1,(gr?9:1.2)*dt);e.v.x+=(wx-e.v.x)*a;e.v.z+=(wz-e.v.z)
 e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y=0}
 for(const w of storyWalls){const cx=clamp(e.p.x,w.x0,w.x1),cz=clamp(e.p.z,w.z0,w.z1),dx=e.p.x-cx,dz=e.p.z-cz,d=Math.hypot(dx,dz);if(d<r&&d>1e-6&&e.p.y<w.h){const k=(r-d)/d;e.p.x+=dx*k;e.p.z+=dz*k;const vn=(e.v.x*dx+e.v.z*dz)/d;if(vn<0){e.v.x-=vn*dx/d;e.v.z-=vn*dz/d}}}
 for(const o of (story.on?[]:obs)){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
+if(story.on&&story.lotBuilt&&e===P){e.p.x=clamp(e.p.x,-18.4,18.4);e.p.z=clamp(e.p.z,-44.4,-14.6)}
 const d=Math.hypot(e.p.x,e.p.z);if(d>storyLim){e.p.x*=storyLim/d;e.p.z*=storyLim/d}}
 // state
 window.xenScoreNow=()=>score;
@@ -241,7 +242,7 @@ function dropCoins(z){for(let i=0;i<1+z.t*2;i++){const m=new THREE.Mesh(coinG,co
 function startReload(){const g=GUNS[weapon];if(!g||pendW>=0||reloadT>0)return;const a=g.a;if(a.mag>=g.mag||a.res<=0)return;
 reloadEmpty=a.mag===0;autoRl=0;if(g.kind==='mag')reloadDur=g.rl;else{sgN=Math.min(g.mag-a.mag,a.res);sgLoaded=0;sgExit=.3+sgN*.45;reloadDur=sgExit+.3+(reloadEmpty?.5:0)}reloadT=reloadDur}
 function meleeHit(f,m){if(mp.role==='client'){mpSend({t:'melee',x:P.p.x,z:P.p.z,fx:f.x,fz:f.z,r:m.range,c:m.cone,k:m.kb,d:swordDmg*m.mul});return}let hit=false;for(const z of zs){if(z.dead||z.rise>0)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
-if(d<m.range+z.r&&(dx*f.x+dz*f.z)/d>m.cone){z.v.x+=dx/d*m.kb/z.s;z.v.z+=dz/d*m.kb/z.s;z.stun=.5;hurt(z,swordDmg*m.mul,new V(dx/d,0,dz/d),false);hit=true}}
+if(d<m.range+z.r&&(dx*f.x+dz*f.z)/d>m.cone){z.v.x+=dx/d*m.kb/z.s;z.v.z+=dz/d*m.kb/z.s;z.stun=.5;hurt(z,swordDmg*m.mul,new V(dx/d,0,dz/d),false);hit=true;if(dwPerks.chill){z.slowT=3;z.slowF=Math.max(.25,1-.25*dwPerks.chill);z.markT=4;z.markF=1+.15*dwPerks.chill}}}
 if(hit){S.slice();shake=Math.max(shake,.15)}}
 function buy(i){const c=price[i]();if(coins<c||(i===1&&P.hp>=100)){sfx(150,.15);return}coins-=c;
 if(i===0)curGun().a.res+=curGun().ammoN;else if(i===1)P.hp=Math.min(100,P.hp+35);else swordDmg+=15;sfx(700,.15,'sine',.06,1400)}
@@ -508,7 +509,7 @@ if(mp.role==='client')clientSync(dt);else for(let i=zs.length-1;i>=0;i--){const 
 if(z.rise>0){z.rise-=dt;g.position.set(z.p.x,-2.4*z.s*Math.max(0,z.rise/1.2),z.p.z);g.rotation.y=z.yaw;if(R()<.3)burst(z.p,1,new V,2,DIRT);z.o.armL.rotation.x=z.o.armR.rotation.x=-2.6;continue}
 if(z.dead){z.dt+=dt;move(z,dt,0,0,false,z.r);if(z.dt>5){scene.remove(g);z.mats.forEach(m=>m.dispose());zs.splice(i,1);continue}}
 else{z.stun-=dt;z.cd-=dt;z.atk-=dt;const T=tgtOf(z),dx=T.p.x-z.p.x,dz=T.p.z-z.p.z,d=Math.hypot(dx,dz)||1,sw=Math.sin(time*1.7+z.ph)*.35,ctrl=z.stun<=0;
-move(z,dt,(dx/d-dz/d*sw)*z.sp,(dz/d+dx/d*sw)*z.sp,ctrl,z.r);
+if(z.slowT>0)z.slowT-=dt;if(z.markT>0)z.markT-=dt;const zsl=z.slowT>0?z.slowF:1;move(z,dt,(dx/d-dz/d*sw)*z.sp*zsl,(dz/d+dx/d*sw)*z.sp*zsl,ctrl,z.r);
 if(ctrl){let da=Math.atan2(dx,dz)-z.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));z.yaw+=da*Math.min(1,8*dt)}
 if(ctrl&&d<z.r+1&&z.cd<=0&&T.alive&&Math.abs(T.p.y-z.p.y)<1.3){z.cd=1;z.atk=.4;if(!T.local){if(mp.role==='host')mpDmg(T.id,z.dmg)}else if(P.inv<=0){P.hp-=z.dmg;P.v.x+=dx/d*6;P.v.z+=dz/d*6;P.v.y=Math.max(P.v.y,2.5);vig=1;shake=Math.max(shake,.25);hurtRoll=(R()<.5?-1:1)*.09;sfx(90,.2,'sawtooth',.1)}}}
 z.flash-=dt;const fl=Math.max(0,z.flash)/.12*.6;z.mats.forEach(m=>m.emissive.setRGB(fl,fl*.8,fl*.8));
@@ -866,7 +867,10 @@ const DW_PERKS=[
   {id:'frag',name:'Frag Master',desc:'+2 grenades every wave.'},
   {id:'lucky',name:'Lucky Crates',desc:'Crates drop twice as often.'},
   {id:'thick',name:'Thick Skin',desc:'Take 20% less damage from every hit.'},
-  {id:'vamp',name:'Vampire',desc:'Each kill restores 3 HP.'}
+  {id:'vamp',name:'Vampire',desc:'Each kill restores 3 HP. Stacks.'},
+  {id:'mag',name:'Extended Magazines',desc:'Every gun holds 30% more rounds per stack. The new rounds load straight away.'},
+  {id:'chill',name:'Frostbrand',desc:'Sword hits slow zombies and mark them, so they take 15% more damage per stack.'},
+  {id:'gunsmith',name:'Gunsmith Tuning',desc:'Buff every gun: +12% damage and 8% faster fire per stack.'}
 ];
 const DW_RESTOCK=[
   {id:'ammo',name:'Restock',desc:'+3 magazines for your current gun.',apply:()=>{const g=curGun();if(g&&g.a)g.a.res+=g.ammoN*3}},
@@ -875,7 +879,7 @@ const DW_RESTOCK=[
 ];
 const dwPerks={};
 function perkChoices(n){
-  const pool=DW_PERKS.filter(p=>!dwPerks[p.id]).map(p=>({id:p.id,name:p.name,desc:p.desc,apply:()=>{dwPerks[p.id]=true}}));
+  const pool=DW_PERKS.map(p=>({id:p.id,name:p.name+(dwPerks[p.id]?' ×'+(dwPerks[p.id]+1):''),desc:p.desc,apply:()=>{dwPerks[p.id]=(dwPerks[p.id]||0)+1}}));
   const out=[];
   while(out.length<n&&pool.length)out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
   while(out.length<n){
@@ -987,12 +991,12 @@ function dwOnKill(z,head){
   dwStats.bestStreak=Math.max(dwStats.bestStreak,dwStreak);
   const mult=1+Math.min(dwStreak,10)*.1;
   if(dwStreak>1)score+=Math.round(10*(z.t+1)*(mult-1));
-  if(dwPerks.vamp)P.hp=Math.min(100,P.hp+3);
+  if(dwPerks.vamp)P.hp=Math.min(100,P.hp+3*dwPerks.vamp);
   const kind=TYPE_NAMES[z.t]||'Walker';
   if(z.t===3)feed('BOSS down! +50 coins','#ffd23a');
   else if(dwStreak>=3)feed(kind+' down · streak x'+dwStreak+(head?' · HEADSHOT':''),'#fd3');
   else feed(kind+' down'+(head?' · headshot':''),head?'#ffd23a':'#cfd8ea');
-  const chance=(dwPerks.lucky?.2:.1)*(dwMod.id==='blood'?2:1)*(z.t===3?5:1);
+  const chance=(.1*(1+(dwPerks.lucky||0)))*(dwMod.id==='blood'?2:1)*(z.t===3?5:1);
   if(R()<chance)dwSpawnCrate(z.p);
   if(z.t===3)dwGrenades++;
   dwWriteJ(DW_STATS_KEY,dwStats);
@@ -1003,7 +1007,7 @@ const _hurt10=hurt;
 hurt=function(z,dmg,dir,head){
   if(z.dead)return;
   const k0=kills;
-  const d=dmg*(dwPerks.heavy?1.25:1);
+  const d=dmg*(1+.25*(dwPerks.heavy||0))*(z.markT>0?z.markF:1);
   _hurt10(z,d,dir,head);
   floatText(new V(z.p.x,z.p.y+1.5*z.s,z.p.z),(kills>k0?'✕ ':'')+Math.round(d)+(head?' HEAD':''),head?'#ffd23a':'#ffffff');
   if(kills>k0)dwOnKill(z,head);
@@ -1014,11 +1018,11 @@ function dwPlayerTick(dt){
   const drop=dwPrevHp-P.hp;
   if(drop>.01){
     dwLastHitT=time;
-    if(dwPerks.thick){P.hp+=drop*.2;dwWaveDmg+=drop*.8}
+    const thickF=Math.min(.6,.2*(dwPerks.thick||0));if(thickF>0){P.hp+=drop*thickF;dwWaveDmg+=drop*(1-thickF)}
     else dwWaveDmg+=drop;
   }
   dwPrevHp=P.hp;
-  if(dwPerks.medic&&P.alive&&time-dwLastHitT>4&&P.hp<100&&state==='play')P.hp=Math.min(100,P.hp+2*dt);
+  if(dwPerks.medic&&P.alive&&time-dwLastHitT>4&&P.hp<100&&state==='play')P.hp=Math.min(100,P.hp+2*(dwPerks.medic)*dt);
   if(P.alive&&P.hp>0&&P.hp<30&&state==='play'){
     dwHbT-=dt;
     if(dwHbT<=0){dwHbT=.75;sfx(70,.14,'sine',.09)}
@@ -1090,7 +1094,7 @@ nextWave=function(){
   if(wave>dwStats.best){dwStats.best=wave;dwWriteJ(DW_STATS_KEY,dwStats)}
   scene.fog.density=dwMod.id==='fog'?.06:.022;
   scene.background.set(dwMod.id==='blood'?0x2a0808:0x0a0d14);
-  dwGrenades=2+(dwPerks.frag?2:0);
+  dwGrenades=2+2*(dwPerks.frag||0);
   const msg=[];
   if(dwMod.id!=='calm')msg.push('Modifier: '+dwMod.name+' · '+dwMod.desc);
   if(bossPending)msg.push('A BOSS is coming!');
@@ -1116,12 +1120,12 @@ const _startReload10=startReload;
 startReload=function(){
   const was=reloadT;
   _startReload10();
-  if(dwPerks.quick&&reloadT>was){reloadT*=.7;reloadDur*=.7}
+  if(dwPerks.quick&&reloadT>was){const qf=Math.pow(.7,dwPerks.quick);reloadT*=qf;reloadDur*=qf}
 };
 const _dropCoins10=dropCoins;
 dropCoins=function(z){
   _dropCoins10(z);
-  if(dwPerks.scav)_dropCoins10(z);
+  for(let i=0;i<(dwPerks.scav||0);i++)_dropCoins10(z);
   if(dwMod.id==='blood')_dropCoins10(z);
 };
 
@@ -1670,7 +1674,7 @@ nextWave=function(){
 };
 const _choosePerk13=choosePerk;
 choosePerk=function(c){
-  _choosePerk13(c);
+  _choosePerk13(c);applyGunStats();
   sfx(660,.12,'triangle',.06);
   setTimeout(()=>sfx(990,.18,'triangle',.06),110);
 };
@@ -1748,10 +1752,52 @@ dwApplyOpts();
 const _floatText14=floatText;
 floatText=function(p,t,c){if(dwOpts.nums)_floatText14(p,t,c)};
 
+// ---------- Dead Wave: gunsmith upgrades (coins now buy guns up), stacking gun buffs and the Frostbrand debuff ----------
+const gsRun={mag:{},dmg:{},rate:{}};
+const GUN_BASE=Object.fromEntries(Object.keys(GUNS).map(k=>[k,{mag:GUNS[k].mag,dmg:GUNS[k].dmg,rate:GUNS[k].rate}]));
+const gsLv=(kind,k)=>gsRun[kind][k]||0;
+function applyGunStats(){
+  for(const k in GUNS){const g=GUNS[k],b=GUN_BASE[k],a=g.a;
+    const mag=Math.round(b.mag*(1+.3*((dwPerks.mag||0)+gsLv('mag',k))));
+    const dmgF=(1+.12*(dwPerks.gunsmith||0))*(1+.1*gsLv('dmg',k));
+    const rateF=Math.pow(.92,(dwPerks.gunsmith||0)+gsLv('rate',k));
+    if(a&&mag>g.mag)a.mag+=mag-g.mag;   // a bigger magazine fills up straight away
+    g.mag=mag;g.dmg=b.dmg*dmgF;g.rate=b.rate*rateF;
+  }
+}
+function gsCost(kind,k){const lv=gsLv(kind,k);return Math.round((kind==='dmg'?70:55)*(lv+1)*(1+.25*lv))}
+function gsGun(){return GUNS[weapon]?weapon:0}
+function gsBuy(kind){
+  const k=gsGun(),c=gsCost(kind,k);
+  if(state!=='play')return;
+  if(coins<c){sfx(150,.15);banner('Need '+c+' coins');return}
+  coins-=c;gsRun[kind][k]=gsLv(kind,k)+1;applyGunStats();
+  sfx(700,.15,'sine',.06,1400);
+  banner(GUNS[k].name+' '+(kind==='mag'?'magazine +30%':'damage +10%')+' · level '+gsLv(kind,k));
+}
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyO')gsBuy('mag');if(e.code==='KeyP')gsBuy('dmg')});
+// Gunsmith panel: bottom-left, shows what the current gun can be upgraded to.
+const gsPanel=document.createElement('div');
+gsPanel.style.cssText='position:fixed;left:16px;bottom:150px;font:700 14px system-ui;color:#e8f0ff;text-shadow:0 0 6px #000;pointer-events:none;z-index:5;line-height:1.5';
+document.body.appendChild(gsPanel);
+setInterval(()=>{if(!GUNS[gsGun()]||state!=='play'){gsPanel.style.display='none';return}
+  gsPanel.style.display='block';const k=gsGun();
+  gsPanel.innerHTML='GUNSMITH · '+GUNS[k].name+'<br>O Magazine +30% ('+gsCost('mag',k)+' coins, lv '+gsLv('mag',k)+')<br>P Damage +10% ('+gsCost('dmg',k)+' coins, lv '+gsLv('dmg',k)+')';
+},250);
+window.dwTest={GUNS,dwPerks,gsBuy,perkChoices,choosePerk,applyGunStats,get coins(){return coins},set coins(v){coins=v},get weapon(){return weapon},set weapon(v){weapon=v}};
+const _resetGun=reset;
+reset=function(){
+  gsRun.mag={};gsRun.dmg={};gsRun.rate={};
+  for(const k in GUNS){GUNS[k].mag=GUN_BASE[k].mag;GUNS[k].dmg=GUN_BASE[k].dmg;GUNS[k].rate=GUN_BASE[k].rate}
+  _resetGun();
+  applyGunStats();
+};
+
 })();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
 if(state==='play')update(dt);else if(state==='cut')cutTick(dt);else if(state==='menu'){time+=dt;cam.position.set(Math.cos(time*.2)*30,12,Math.sin(time*.2)*30);cam.lookAt(0,2,0)}
 renderer.clear();renderer.render(scene,cam);if(state!=='menu'){renderer.clearDepth();renderer.render(vScene,vCam)}})(last);
+
 }
 startGame();
 </script><script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>

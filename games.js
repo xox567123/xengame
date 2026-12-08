@@ -3970,10 +3970,25 @@ reg({id:'chess',name:'Chess vs Stockfish',genre:'Chess',emoji:'♟️',tag:'stra
 /* ======================================================= HUB ======================================================= */
 const grid=$('grid'),filterBox=$('filters');
 let activeFilter='all',query='';
-const genres=['all',...new Set(GAMES.map(g=>g.tag))];
-const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps'};
-filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t==='all'?' class="on"':''}>${label[t]||t[0].toUpperCase()+t.slice(1)}</button>`).join('');
-filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));renderCards()};
+const genres0=['all',...new Set(GAMES.map(g=>g.tag))];
+const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps',manage:'Manage'};
+// The category pills. The Manage pill appears only for the admin account.
+function buildFilters(){
+  const genres=isAdminUser()?[...genres0,'manage']:genres0;
+  if(!genres.includes(activeFilter))activeFilter='all';
+  filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t===activeFilter?' class="on"':''}>${label[t]||t[0].toUpperCase()+t.slice(1)}</button>`).join('');
+}
+// Shows the Manage view for the Manage pill, and the game grid for every other pill.
+function applyView(){
+  const manage=activeFilter==='manage';
+  $('manageView').hidden=!manage;
+  const hw=$('heroWrap');if(hw)hw.hidden=manage;
+  // Everything in the arcade's main column (games, headings, the public feedback form) steps aside for the Manage view.
+  for(const el of document.querySelector('main').children)if(el.id!=='manageView')el.hidden=manage;
+  if(manage){openAdmin();loadFbInbox();loadAccounts();loadBlocks()}
+  else renderCards();
+}
+filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));applyView()};
 $('search').oninput=e=>{query=e.target.value.toLowerCase();renderCards()};
 // hero = Dead Wave
 const heroG=GAMES.find(g=>g.id==='deadwave');
@@ -4057,7 +4072,6 @@ function refreshAuthUI(){
   $('signedBox').style.display=who?'':'none';
   $('codeBox').style.display=who?'':'none';
   $('whoName').textContent=who;
-  $('admAccBtn').style.display=isAdminUser()?'inline-block':'none';
   $('blockSection').style.display=isOwner()?'':'none';
 }
 function openRedeem(gameName){
@@ -4113,8 +4127,6 @@ premIn.addEventListener('keydown',e=>{if(e.key==='Enter')doRedeem()});
 $('premClose').onclick=()=>premOv.style.display='none';
 
 /* ===== OWNER: accounts and blocked addresses ===== */
-$('admAccBtn').onclick=()=>{$('admAccOv').style.display='flex';$('admAccNote').textContent='';loadAccounts();loadBlocks()};
-$('admAccClose').onclick=()=>$('admAccOv').style.display='none';
 async function loadAccounts(){
   const box=$('admAccList');box.innerHTML='<p class="muted">Loading…</p>';
   try{
@@ -4164,7 +4176,10 @@ async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}ca
 
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
-function updateAdminBtn(){const show=isAdminUser()?'inline-block':'none';const b=$('admPremBtn');if(b)b.style.display=show;const f=$('admFbBtn');if(f)f.style.display=show}
+function updateAdminBtn(){
+  if(!isAdminUser()&&activeFilter==='manage')activeFilter='all';
+  if(typeof filterBox!=='undefined'&&filterBox){buildFilters();applyView()}
+}
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
   // Signed-in admins (and the owner) use their session. Anyone else types the admin key.
@@ -4189,7 +4204,7 @@ async function admCall(action,data){
   return j;
 }
 const admOv=$('admPremOv'),admList=$('admList'),admErr=$('admErr'),admNew=$('admNew');
-function openAdmin(){admOv.style.display='flex';admErr.textContent='';admNew.textContent='';admRefresh()}
+function openAdmin(){admErr.textContent='';admNew.textContent='';admRefresh()}
 async function admRefresh(){
   admList.innerHTML='<p class="muted">Loading…</p>';
   try{const rows=await admCall('listCodes');
@@ -4207,8 +4222,6 @@ async function admDelete(code){
   if(!confirm('Delete unused code '+code+'?'))return;
   try{await admCall('deleteCode',{code});admRefresh()}catch(e){admErr.textContent=e.message}
 }
-$('admPremBtn').onclick=openAdmin;
-$('admPremClose').onclick=()=>admOv.style.display='none';
 document.querySelectorAll('#admPremOv [data-days]').forEach(b=>b.onclick=()=>admCreate(+b.dataset.days));
 updateAdminBtn();
 
@@ -4228,8 +4241,6 @@ async function sendFeedback(){
   }catch(e){st.textContent='Could not reach the server. Try again in a minute.'}
 }
 // Admin: read the inbox and mark items resolved (the player gets an email when you do)
-$('admFbBtn').onclick=()=>{$('admFbOv').style.display='flex';$('admFbNote').textContent='';loadFbInbox()};
-$('admFbClose').onclick=()=>$('admFbOv').style.display='none';
 async function loadFbInbox(){
   const list=$('admFbList');list.innerHTML='<p class="muted">Loading…</p>';
   try{

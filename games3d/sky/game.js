@@ -572,6 +572,7 @@ SKY.Game = (function () {
   }
 
   G.boot = function () {
+    G3.quitScore = () => ((G.phase === 'play' || G.phase === 'pause') ? Math.round(G.score) : 0);
     G.app = G3.app.init({ sky: 0x9fd3f2, fog: 0x9fd3f2, fov: 70, far: 4000, fogNear: 900, fogFar: 3200, exposure: 0.95 });
     buildUI();
     buildWorld(9002);

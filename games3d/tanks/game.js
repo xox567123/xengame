@@ -48,6 +48,7 @@ TS.Game.boot = function () {
   app.scene.add(sun.target);
   const g = new TS.Game(app);
   TS.game = g;
+  G3.quitScore = () => ((g.state === 'play' || g.state === 'pause') ? g.campaignScore + g.missionScore : g.campaignScore);
   app.start(dt => g.update(dt), dt => g.render(dt));
   return g;
 };

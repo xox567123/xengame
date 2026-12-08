@@ -764,11 +764,12 @@ HEIST.Game = (function () {
     const title = G.won ? 'HEIST COMPLETE' : G.endReason;
     document.getElementById('hResTitle').textContent = title;
     document.getElementById('hResText').textContent = G.resText || '';
-    document.getElementById('hResScore').textContent = G.won ? 'Score ' + G.finalScore.toLocaleString() : 'No score this time';
+    document.getElementById('hResScore').textContent = G.won ? 'Score ' + G.finalScore.toLocaleString() : (G.lootValue > 0 ? 'Loot kept ' + G.lootValue.toLocaleString() + ' (score)' : 'No score this time');
     document.getElementById('hNext').style.display = G.won && G.index < HEIST.LEVELS.length - 1 ? 'inline-block' : 'none';
     G3.ui.show(G.els.results, true);
     show(G.els.prompt, false);
     if (G.won) { G.saveBest(G.index, G.finalScore); G3.score(G.finalScore); }
+    else if (G.lootValue > 0) G3.score(Math.round(G.lootValue));
     const best = G.bestScore(G.index);
     document.getElementById('hResScore').textContent += best ? '  ·  best $' + best.toLocaleString() : '';
   }

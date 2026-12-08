@@ -98,6 +98,12 @@ VS.camera = (function () {
 
 VS.main = (function () {
   const M = { state: 'title', deadT: 0, bustPause: false, scoreSent: false };
+  window.addEventListener('message', e => {
+    if (e.data && e.data.xenQuit && VS.game && VS.game.cash > 0 && !M.scoreSent) {
+      M.scoreSent = true;
+      try { parent.postMessage({ xenScore: Math.floor(VS.game.cash) }, '*'); } catch (err) {}
+    }
+  });
   let renderer, scene, hemi, sun, sunTarget, moonFill;
   const DAY = VS.CFG.DAY_LENGTH;
 

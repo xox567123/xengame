@@ -253,8 +253,10 @@ function attackHit(){
   }
   if(hit){SFX.hit();shake=Math.max(shake,.15)}
 }
+function stickmanScore(){return Math.round(S.wave*100+S.kills*10)}
+window.xenScoreNow=stickmanScore;
 function die(){
-  S.dead=true;S.phase='over';
+  S.dead=true;S.phase='over';try{parent.postMessage({xenScore:stickmanScore()},'*')}catch(e){}
   $('goText').innerHTML='You fell on <b>wave '+S.wave+'</b><br>Kills: '+S.kills+'<br>Best wave: '+S.best;
   $('goOv').classList.add('on');
 }
@@ -1586,4 +1588,5 @@ function loop(now){
 P.x=W/2;P.y=GY;
 requestAnimationFrame(loop);
 </script>
+<script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>
 </body></html>

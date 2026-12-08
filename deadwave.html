@@ -231,6 +231,7 @@ for(const w of storyWalls){const cx=clamp(e.p.x,w.x0,w.x1),cz=clamp(e.p.z,w.z0,w
 for(const o of (story.on?[]:obs)){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
 const d=Math.hypot(e.p.x,e.p.z);if(d>storyLim){e.p.x*=storyLim/d;e.p.z*=storyLim/d}}
 // state
+window.xenScoreNow=()=>score;
 const zs=[],keys={};let state='menu',yaw=0,pitch=0,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
 let reloadT=0,reloadDur=1,reloadEmpty=false,autoRl=0,sgN=0,sgLoaded=0,sgExit=0,coins=0,weapon=0,pendW=-1,drawK=0,swingT=0,swingSide=1,swingHit=true,swordDmg=45,pumpT=0,pumpDelay=0,pumpEj=true,tiltK=0;
 let rmb=false,aimK=0,rec=0,recV=0,recYaw=0,slideT=0,camKick=0,spread=0,stepPh=0,lastStep=0,sprintK=0,airK=0,swayX=0,swayY=0,mdx=0,mdy=0,roll=0,hurtRoll=0,landT=0,landA=0,wasAir=false,hmT=0,flashT=0;
@@ -279,7 +280,7 @@ recV+=g.k.imp+R()*2;recYaw=(R()-.5)*.6;camKick+=g.k.cam;spread+=g.k.sp;slideT=g.
 if(g.kind==='mag')ejectShell(g)}
 function doSpin(f){if(mp.role||spinCd>0||!P.alive||state!=='play')return;spinT=SPIN;spinCd=3;spinId++;P.inv=Math.max(P.inv,SPIN+.1);
 P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150);S.whoosh()}
-function die(){if(story.on){storyFail();return}state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
+function die(){if(story.on){storyFail();return}state='dead';try{parent.postMessage({xenScore:score},'*')}catch(e){}P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
 // ===== MULTIPLAYER: co-op horde. The host runs the zombies; friends join with a 4-letter code (PeerJS) =====
 // Connection settings: STUN finds the direct route, TURN relays the connection when the direct route is blocked (TCP on port 443 gets through most firewalls)
 // YOUR Render server address (no https://). Example: xen-peer.onrender.com
@@ -1753,4 +1754,5 @@ if(state==='play')update(dt);else if(state==='cut')cutTick(dt);else if(state==='
 renderer.clear();renderer.render(scene,cam);if(state!=='menu'){renderer.clearDepth();renderer.render(vScene,vCam)}})(last);
 }
 startGame();
-</script></body></html>
+</script><script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>
+</body></html>

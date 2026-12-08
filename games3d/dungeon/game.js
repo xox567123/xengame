@@ -47,6 +47,7 @@ DUN.Game.boot = function () {
   app.scene.background = new THREE.Color(0x050608);
   const g = new DUN.Game(app);
   DUN.game = g;
+  G3.quitScore = () => ((g.state === 'play' || g.state === 'pause' || g.state === 'menu') ? g.score() : 0);
   app.start(dt => g.update(dt), dt => g.render(dt));
   return g;
 };

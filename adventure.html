@@ -1550,4 +1550,5 @@ window.addEventListener('pagehide',save);
 if(logLines.length===0)log(S.job?'Welcome back, adventurer.':'Welcome to Adventure Quest. Pick a job to start working.');
 render();
 </script>
+<script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&typeof report==='function')report();});</script>
 </body></html>

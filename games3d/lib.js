@@ -241,6 +241,13 @@ G3.ui = {
 G3.score = function (n) {
   try { parent.postMessage({ xenScore: Math.floor(n) }, '*'); } catch (e) {}
 };
+// The arcade sends {xenQuit} when the player leaves. A game sets G3.quitScore to return its
+// current score, and the library sends it so every game submits something before it closes.
+addEventListener('message', e => {
+  if (e.data && e.data.xenQuit && typeof G3.quitScore === 'function') {
+    try { G3.score(G3.quitScore()); } catch (err) {}
+  }
+});
 G3.premiumOk = function (gameId) {
   let u = 0;
   try { u = +localStorage.getItem('xen_premium_until') || 0; } catch (e) {}

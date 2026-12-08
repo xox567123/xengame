@@ -398,7 +398,10 @@ function startSolo(){
   $('newGameButton').hidden=false;
   closeModal('statsModal');
 }
+let sessionPts=0;
+window.xenScoreNow=()=>sessionPts;
 function finishSolo(won){
+  if(won){sessionPts+=(MAX_ROWS-guesses.length+1)*100;try{parent.postMessage({xenScore:sessionPts},'*')}catch(e){}}
   acceptingInput=false;
   shareButton.hidden=false;
   const s=getStats();
@@ -1698,5 +1701,6 @@ chooseAnswer();
 resetBoard();
 setModeButtons();
 </script>
+<script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>
 </body>
 </html>

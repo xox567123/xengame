@@ -58,6 +58,7 @@ SK.Game.boot = function () {
   app.scene.add(sun.target);
   const g = new SK.Game(app);
   SK.game = g;
+  G3.quitScore = () => ((g.state === 'play' || g.state === 'paused') && SK.MODES[g.mode].score ? Math.round(g.score) : 0);
   app.start(dt => g.update(dt), dt => g.render(dt));
   return g;
 };

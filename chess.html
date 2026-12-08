@@ -258,9 +258,10 @@ function render(){
 function updateStatus(){
   if(mode==='engine'&&!engineReady){statusEl.textContent='Loading Stockfish…';return;}
   const other=mode==='friend'?'Your friend':'Stockfish';
-  if(resigned){statusEl.textContent=resigned===myColor?'You resigned.':other+' resigned. You win!';return;}
+  if(resigned){if(resigned!==myColor)chessReport(100);statusEl.textContent=resigned===myColor?'You resigned.':other+' resigned. You win!';return;}
   if(game.isGameOver()){
     const youLost=game.turn()===myColor;
+    chessReport(youLost?0:game.isCheckmate()?100:25);
     if(game.isCheckmate())statusEl.textContent=youLost?'Checkmate. '+other+' wins.':'Checkmate. You win!';
     else if(game.isStalemate())statusEl.textContent='Stalemate. Draw.';
     else if(game.isInsufficientMaterial())statusEl.textContent='Draw: not enough pieces to mate.';
@@ -283,8 +284,11 @@ function setModeButtons(){
   $('friendPanel').style.display=mode==='friend'?'':'none';
 }
 
+let sessionPts=0,chessReported=false;
+window.xenScoreNow=()=>sessionPts;
+function chessReport(pts){if(chessReported)return;chessReported=true;sessionPts+=pts;try{parent.postMessage({xenScore:sessionPts},'*')}catch(e){}}
 function resetGame(){
-  game=new Chess();selected=null;legal=[];lastMove=null;resigned=null;
+  chessReported=false;game=new Chess();selected=null;legal=[];lastMove=null;resigned=null;
   thinking=false;pendingMove=null;
   if(mode==='engine')engine.postMessage('ucinewgame');
   updateStatus();render();
@@ -331,4 +335,5 @@ $('newBtn').onclick=()=>{
 setModeButtons();
 render();
 </script>
+<script>window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit&&window.xenScoreNow){try{parent.postMessage({xenScore:window.xenScoreNow()},'*')}catch(err){}}});</script>
 </body></html>

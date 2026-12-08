@@ -53,7 +53,10 @@ function getNick(){return signedInAs()}
 
 function submitScore(id,s){const t=sessionToken();s=Math.floor(+s||0);if(!id||!t||s<=0)return;
   fetch(SCORE_API+'/scores',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({game:id,score:s,token:t})}).catch(()=>{})}
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data;if(d&&typeof d.xenScore==='number'&&cur&&cur.iframe)submitScore(cur.id,d.xenScore)});
+let frameGame=null,runSent=false;
+window.addEventListener('message',e=>{if(e.source!==$('frame').contentWindow&&e.origin!==location.origin)return;const d=e.data;if(d&&typeof d.xenScore==='number'&&frameGame)submitScore(frameGame.id,d.xenScore)});
+// Submits the current run once: when the game ends, or when the player leaves it.
+function sendRun(){if(cur&&!cur.iframe&&!runSent&&score>0){runSent=true;submitScore(cur.id,score)}}
 const bestKey=id=>'xen_best_'+id,getBest=id=>+(localStorage.getItem(bestKey(id))||0),setBest=(id,v)=>localStorage.setItem(bestKey(id),v);
 
 const GAMES=[];function reg(o){GAMES.push(o)}
@@ -64,9 +67,9 @@ const api={W,H,beep,noise,keys,
  setScore(n){score=Math.round(n);$('pScore').textContent=score;if(score>best){best=score;$('pBest').textContent=best;setBest(cur.id,best)}},
  add(n){api.setScore(score+n)},
  getScore(){return score},
- over(title,msg,hint){running=false;submitScore(cur&&cur.id,score);$('ovlTitle').textContent=title||'GAME OVER';$('ovlMsg').textContent=msg||('Score '+score);$('ovlHint').textContent=hint||'';$('ovlBtn').textContent='PLAY AGAIN';$('ovl').style.display='flex'}
+ over(title,msg,hint){running=false;sendRun();$('ovlTitle').textContent=title||'GAME OVER';$('ovlMsg').textContent=msg||('Score '+score);$('ovlHint').textContent=hint||'';$('ovlBtn').textContent='PLAY AGAIN';$('ovl').style.display='flex'}
 };
-function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
+function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}runSent=false;frameGame=o.iframe?o:null;if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
  $('pName').textContent=o.name;$('pGen').textContent=o.genre;$('pScore').textContent=0;$('pBest').textContent=best;
  $('player').style.display='flex';
  const fw=$('frameWrap');
@@ -76,8 +79,14 @@ function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.n
  ac();ctrl={};o.make.call(ctrl,api);ctrl.start&&ctrl.start();
  $('ovlTitle').textContent=o.name;$('ovlMsg').textContent=o.genre;$('ovlHint').textContent=o.hint||'';$('ovlBtn').textContent=o.tool?'OPEN':'PLAY';$('ovl').style.display='flex';running=false;
 }
-function startRun(){if(!ctrl)return;score=0;api.setScore(0);$('ovl').style.display='none';ctrl.start&&ctrl.start();running=true;last=performance.now()}
-function closeGame(){running=false;ctrl&&ctrl.destroy&&ctrl.destroy();ctrl=null;cur=null;$('player').style.display='none';$('frame').src='';$('domLayer').style.display='none';$('domLayer').innerHTML='';renderCards()}
+function startRun(){if(!ctrl)return;runSent=false;score=0;api.setScore(0);$('ovl').style.display='none';ctrl.start&&ctrl.start();running=true;last=performance.now()}
+function closeGame(){running=false;
+ if(cur&&cur.iframe){
+  // Ask the game for its current score; the iframe answers with xenScore, which is still accepted briefly.
+  try{$('frame').contentWindow.postMessage({xenQuit:1},'*')}catch(e){}
+  const fg=frameGame;setTimeout(()=>{if(frameGame===fg){frameGame=null;$('frame').src=''}},400);
+ }else{sendRun();$('frame').src=''}
+ ctrl&&ctrl.destroy&&ctrl.destroy();ctrl=null;cur=null;$('player').style.display='none';$('domLayer').style.display='none';$('domLayer').innerHTML='';renderCards()}
 $('back').onclick=closeGame;$('restart').onclick=startRun;$('ovlBtn').onclick=startRun;
 function loop(now){requestAnimationFrame(loop);if(!cur||cur.iframe||cur.dom||!ctrl)return;const dt=Math.min(.05,(now-last)/1000);last=now;
  if(running){ctrl.update(dt)}g.clearRect(0,0,W,H);g.fillStyle=cur.bg||'#0a0e18';g.fillRect(0,0,W,H);ctrl.render(g)}
@@ -596,7 +605,7 @@ reg({id:'paint',name:'Pixel Paint',genre:'Creative',emoji:'🎨',tag:'create',bg
   const sizes=[4,10,20,38];let color,size,down,lx,ly,BAR;BAR=56;
   function reset(){bg.clearRect(0,0,W,H);bg.fillStyle='#161a24';bg.fillRect(0,0,W,H);color='#39e6c3';size=10;down=false}
   this.start=reset;
-  function paintAt(x,y){bg.strokeStyle=color;bg.fillStyle=color;bg.lineWidth=size;bg.lineCap='round';bg.lineJoin='round';if(lx!=null){bg.beginPath();bg.moveTo(lx,ly);bg.lineTo(x,y);bg.stroke()}bg.beginPath();bg.arc(x,y,size/2,0,TAU);bg.fill();lx=x;ly=y}
+  function paintAt(x,y){api.add(1);bg.strokeStyle=color;bg.fillStyle=color;bg.lineWidth=size;bg.lineCap='round';bg.lineJoin='round';if(lx!=null){bg.beginPath();bg.moveTo(lx,ly);bg.lineTo(x,y);bg.stroke()}bg.beginPath();bg.arc(x,y,size/2,0,TAU);bg.fill();lx=x;ly=y}
   this.pointer=(x,y,type)=>{if(type==='down'){if(y<BAR){const sw=Math.floor(x/(W/(pal.length+sizes.length+1)));const unit=W/(pal.length+sizes.length+1);if(x<pal.length*unit){color=pal[Math.floor(x/unit)];beep(600,.03,'sine',.03)}else if(x<(pal.length+sizes.length)*unit){size=sizes[Math.floor((x-pal.length*unit)/unit)];beep(500,.03,'sine',.03)}else{reset();beep(300,.1,'square',.03,120)}return}down=true;lx=null;paintAt(x,y)}
    else if(type==='move'){if(down&&y>BAR)paintAt(x,y)}else{down=false;lx=null}};
   this.update=dt=>{};
@@ -620,7 +629,7 @@ reg({id:'beat',name:'Beat Maker',genre:'Music Toy',emoji:'🎵',tag:'create',bg:
    // transport
    if(y>H-70){if(x<90){playing=!playing;step=0;acc=0;beep(600,.05,'sine',.04)}else if(x<170){playing=false;step=0}else if(x<250){reset()}
     else if(x>300&&x<760){bpm=Math.round(60+(x-300)/460*180)}return}
-   const c=Math.floor((x-OX)/CW2),r=Math.floor((y-OY)/CH2);if(r>=0&&r<rows.length&&c>=0&&c<N){grid[r][c]=!grid[r][c];if(grid[r][c])sound(r)}};
+   const c=Math.floor((x-OX)/CW2),r=Math.floor((y-OY)/CH2);if(r>=0&&r<rows.length&&c>=0&&c<N){grid[r][c]=!grid[r][c];if(grid[r][c]){sound(r);api.add(10)}}};
   this.update=dt=>{if(!playing)return;acc+=dt;const iv=60/bpm/4;if(acc>=iv){acc-=iv;step=(step+1)%N;for(let r=0;r<rows.length;r++)if(grid[r][step])sound(r)}};
   this.render=g=>{g.fillStyle='#e8ecf5';g.font='800 15px system-ui';g.textAlign='left';
    rows.forEach((row,r)=>{g.fillStyle='#9fb0cc';g.fillText(row[0],OX-95,OY+r*CH2+36);
@@ -641,7 +650,7 @@ reg({id:'sand',name:'Sand Box',genre:'Physics Toy',emoji:'⏳',tag:'create',bg:'
   let grid,mat,down,BAR;BAR=46;const mats=[[SAND,'Sand','#e4c36a'],[WATER,'Water','#4aa0ff'],[STONE,'Stone','#7d8494'],[SPARK,'Spark','#ff6a3d']];
   function reset(){grid=new Uint8Array(GW*GH);mat=SAND;down=false}
   this.start=reset;
-  function drop(x,y){const gx=Math.floor(x/S),gy=Math.floor((y-OY)/S);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const X=gx+i,Y=gy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&R()<.5){if(mat===EMPTY)grid[Y*GW+X]=0;else if(!grid[Y*GW+X]||mat===EMPTY)grid[Y*GW+X]=mat}}}
+  function drop(x,y){api.add(1);const gx=Math.floor(x/S),gy=Math.floor((y-OY)/S);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const X=gx+i,Y=gy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&R()<.5){if(mat===EMPTY)grid[Y*GW+X]=0;else if(!grid[Y*GW+X]||mat===EMPTY)grid[Y*GW+X]=mat}}}
   this.pointer=(x,y,type)=>{if(type==='down'){if(y<BAR){const u=W/(mats.length+1);const i=Math.floor(x/u);if(i<mats.length){mat=mats[i][0];beep(500,.03,'sine',.03)}else reset();return}down=true;drop(x,y)}else if(type==='move'){if(down&&y>BAR)drop(x,y)}else down=false};
   this.update=dt=>{// simulate bottom-up
    for(let y=GH-2;y>=0;y--){const l2r=R()<.5;for(let k=0;k<GW;k++){const x=l2r?k:GW-1-k,i=y*GW+x,v=grid[i];if(!v||v===STONE)continue;const b=(y+1)*GW+x;
@@ -720,7 +729,7 @@ reg({id:'chatbot',name:'XenBot',genre:'Chatbot',emoji:'💬',tag:'app',dom:true,
   function bubble(txt,who){const b=document.createElement('div');const me=who==='me';
    b.style.cssText=`max-width:75%;padding:10px 14px;border-radius:14px;line-height:1.45;white-space:pre-wrap;align-self:${me?'flex-end':'flex-start'};background:${me?'#2bb89a':'#1d2b48'};color:${me?'#042019':'#dfe8f5'}`;
    b.textContent=txt;msgs.appendChild(b);msgs.scrollTop=msgs.scrollHeight;return b}
-  function add(txt,who,silent){log.push({t:txt,w:who});saveLog();bubble(txt,who);if(!silent)beep(who==='me'?520:760,.05,'sine',.03,who==='me'?700:1000)}
+  function add(txt,who,silent){log.push({t:txt,w:who});saveLog();bubble(txt,who);if(who==='me')api.add(10);if(!silent)beep(who==='me'?520:760,.05,'sine',.03,who==='me'?700:1000)}
   const pick=a=>a[Math.floor(R()*a.length)];
   const jokes=['Why did the zombie skip school? He felt rotten!','Why do zombies make bad teammates? They always lose their heads!','How does a stickman fight? One hit at a time!','What did the wordle say to the player? You really got me that time!','I told my computer I needed a break — now it won’t stop sending me KitKats.','Why was the JavaScript developer sad? Because he didn’t Node how to Express himself.','What do you call a dinosaur that codes? A Megabyte-saurus!','Why did the gamer bring a ladder? To reach the next level!'];
   const facts=['Stickman Wars throws a boss at you every 50 waves.','Wordle has a Daily puzzle: the same word for everyone, one try per day.','Wordle’s Hard mode makes you use every hint you have revealed.','Zombie Defense has 16 maps and a 2-player co-op mode.','Adventure Quest lets you prestige for permanent bonuses.','Dead Wave has a full story mode: escape the reactor, floor by floor.','The whole arcade saves your high scores on your own device.'];
@@ -1783,7 +1792,7 @@ reg({id:'xenos',name:'XenOS',genre:'Desktop Simulator',emoji:'🖥️',tag:'app'
   const wins=dom.querySelector('#wins'),tasks=dom.querySelector('#tasks'),menu=dom.querySelector('#menu'),iconWrap=dom.querySelector('#icons');
   const mk=(tag,css,txt)=>{const e=document.createElement(tag);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e};
   function focusWin(w){w.style.zIndex=++z}
-  function makeWin(title,w,h,x,y,build){const win=mk('div',`position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#0c1424;border:1px solid #ffffff22;border-radius:10px;box-shadow:0 18px 50px #0009;display:flex;flex-direction:column;overflow:hidden;z-index:${++z}`);
+  function makeWin(title,w,h,x,y,build){api.add(25);const win=mk('div',`position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#0c1424;border:1px solid #ffffff22;border-radius:10px;box-shadow:0 18px 50px #0009;display:flex;flex-direction:column;overflow:hidden;z-index:${++z}`);
    const tb=mk('div','height:30px;background:#1a2440;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:move;user-select:none;flex:0 0 auto');
    const dot=(c)=>mk('div',`width:11px;height:11px;border-radius:50%;background:${c}`);
    const close=dot('#ff5f57');close.style.cursor='pointer';const mini=dot('#febc2e');mini.style.cursor='pointer';
@@ -3479,40 +3488,112 @@ reg({id:'fishing',name:'Lucky Fishing',genre:'Timing',emoji:'🎣',tag:'arcade',
 
 /* ---- BOWLING ---- */
 reg({id:'bowling',name:'Ten Pins',genre:'Sports',emoji:'🎳',tag:'arcade',bg:'#1c1a14',
- desc:'Roll the ball down the lane and knock down the pins. Ten frames, one roll each.',
- hint:'Move the mouse left and right to aim. Click to roll. Hit the pins with the strike zone.',
- make(api){
-  let aimX,ball,pins,frame,rolls,rollsLeft,score,rolling,firstDown=0,msg='',msgT=0;
-  const PIN=[[0,0],[-22,-38],[22,-38],[-44,-76],[0,-76],[44,-76]].map(([x,y])=>({x:W/2+x*1.4,y:120+(-y)*0.8,up:true}));
-  function resetPins(){pins=[[0,0],[-22,-38],[22,-38],[-44,-76],[0,-76],[44,-76],[-66,-114],[-22,-114],[22,-114],[66,-114]].map(([x,y])=>({x:W/2+x*.9,y:110-y*.45,up:true}))}
-  function reset(){aimX=W/2;ball=null;frame=1;rolls=0;score=0;rollsLeft=2;rolling=false;resetPins();api.setScore(0)}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{if(type==='move'||type==='down')aimX=clamp(x,W/2-200,W/2+200);if(type==='down'&&!rolling&&frame<=10){rolling=true;ball={x:aimX,y:H-60,vx:(aimX-W/2)*0.02,vy:-720,done:false}}};
-  this.update=dt=>{
-    msgT=Math.max(0,msgT-dt);
-    if(!rolling)return;
-    if(ball&&!ball.done){ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vx*=.999;
-      for(const p of pins)if(p.up&&Math.hypot(ball.x-p.x,ball.y-p.y)<26){p.up=false;api.add(10);api.beep(300,.04,'square',.03)}
-      if(ball.y<90){ball.done=true;
-        const down=pins.filter(p=>!p.up).length;rolls++;
-        if(down===10&&rollsLeft===2){api.add(150);api.beep(1200,.3,'sine',.05);msg='STRIKE! +150';msgT=1.6}
-        else if(down===10&&rollsLeft===1){api.add(100);api.beep(1000,.25,'sine',.05);msg='SPARE! +100';msgT=1.6}
-        if(rollsLeft===2&&down<10){firstDown=down;rollsLeft=1;ball=null;rolling=false}
-        else{frame++;rollsLeft=2;score=api.getScore();
-          if(frame>10){api.over('GAME!','Final pins down: '+pins.filter(p=>!p.up).length,'Score '+api.getScore());return}
-          ball=null;rolling=false;resetPins()}}
-    }
-  };
-  this.render=g=>{
-    g.fillStyle='#8a6a3a';g.fillRect(W/2-120,0,240,H);g.fillStyle='#b08a52';g.fillRect(W/2-100,0,200,H);
-    for(const p of pins)if(p.up){g.fillStyle='#fff';g.beginPath();g.arc(p.x,p.y,10,0,TAU);g.fill();g.fillStyle='#c0314a';g.fillRect(p.x-3,p.y-8,6,4)}
-    if(!rolling){g.fillStyle='#ffe14d';g.fillRect(aimX-2,H-160,4,30)}
-    if(ball&&!ball.done){g.fillStyle='#2b6cff';g.beginPath();g.arc(ball.x,ball.y,20,0,TAU);g.fill()}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='center';g.fillText('Frame '+Math.min(10,frame)+'/10   Rolls left '+rollsLeft,W/2,H-20);
-    if(msgT>0){g.fillStyle='#ffe14d';g.font='900 56px system-ui';g.fillText(msg,W/2,H/2)}
-    g.textAlign='left';
-  };
- }});
+  desc:'Roll the ball down the lane and knock down the pins. Ten frames, two rolls each. The pins knock into each other.',
+  hint:'Move the mouse left and right to aim. Click to roll. Pins knock into each other, so one ball can clear the rack.',
+  make(api){
+   // Pins are discs that can be pushed by the ball and by each other. Standing pins face the bowler:
+   // the head (narrow end) points down the lane, the belly is at the back. Fallen pins lie along their fall.
+   const PR=9, BR=16, LANE=100, RACK=[[0,0],[-22,-38],[22,-38],[-44,-76],[0,-76],[44,-76],[-66,-114],[-22,-114],[22,-114],[66,-114]];
+   let aimX,ball,pins,frame,rollsLeft,phase='aim',settleT=0,prevDown=0,firstDown=0,msg='',msgT=0,clk=0;
+   function resetPins(){pins=RACK.map(([x,y])=>({x:W/2+x*.9,y:110-y*.45,vx:0,vy:0,up:true,gone:false,fdir:-Math.PI/2}));prevDown=0}
+   function reset(){aimX=W/2;ball=null;frame=1;rollsLeft=2;phase='aim';resetPins();api.setScore(0)}
+   function downCount(){return pins.filter(p=>!p.up).length}
+   function moving(){return pins.some(p=>!p.gone&&(p.vx||p.vy))}
+   this.start=reset;
+   this.state=()=>({phase,frame,rollsLeft,down:downCount(),pins:pins.map(p=>({x:Math.round(p.x),y:Math.round(p.y),up:p.up,gone:p.gone}))});
+   this.pointer=(x,y,type)=>{if(type==='move'||type==='down')aimX=clamp(x,W/2-180,W/2+180);
+     if(type==='down'&&phase==='aim'&&frame<=10){phase='roll';ball={x:aimX,y:H-60,vx:(aimX-W/2)*0.6,vy:-820,done:false}}};
+   // Advances the pins one step: friction, pin-to-pin impacts, and the gutters.
+   function stepPins(dt){
+     for(const p of pins){if(p.gone)continue;
+       p.x+=p.vx*dt;p.y+=p.vy*dt;
+       const k=Math.exp(-(p.up?6:2.6)*dt);p.vx*=k;p.vy*=k;
+       if(Math.hypot(p.vx,p.vy)<4){p.vx=0;p.vy=0}
+       if(p.vx||p.vy)p.fdir=Math.atan2(p.vy,p.vx);
+       if(p.y<-30){p.gone=true;p.up=false}
+     }
+     for(let it=0;it<3;it++)for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
+       const a=pins[i],b=pins[j];if(a.gone||b.gone)continue;
+       const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=2*PR;
+       if(d>=min||d<0.01)continue;
+       const nx=dx/d,ny=dy/d,ov=(min-d)/2;
+       a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+       const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+       if(rv<0){const imp=-1.8*rv/2;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;
+         // A hard hit knocks a standing pin over, and it keeps the momentum.
+         if(-rv>40){if(a.up){a.up=false;api.beep(620,.03,'triangle',.03)}if(b.up){b.up=false;api.beep(700,.03,'triangle',.03)}}
+       }
+     }
+     // Gutters: a pin that rolls past the lane edge is out of play and counts as down.
+     for(const p of pins){if(p.gone)continue;
+       if(p.x<W/2-LANE-PR*2||p.x>W/2+LANE+PR*2){p.gone=true;p.up=false;p.vx=0;p.vy=0}
+       else if(p.x<W/2-LANE+PR){p.x=W/2-LANE+PR;p.vx=Math.abs(p.vx)*.4}
+       else if(p.x>W/2+LANE-PR){p.x=W/2+LANE-PR;p.vx=-Math.abs(p.vx)*.4}
+     }
+   }
+   this.update=dt=>{
+     msgT=Math.max(0,msgT-dt);
+     if(phase==='roll'){
+       ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+       // The ball pushes pins it reaches; it keeps rolling, slower after each hit.
+       for(const p of pins){if(p.gone)continue;
+         const d=Math.hypot(ball.x-p.x,ball.y-p.y);
+         if(d<BR+PR){const nx=(p.x-ball.x)/(d||1),ny=(p.y-ball.y)/(d||1),sp=Math.hypot(ball.vx,ball.vy)*.55+90;
+           p.vx+=nx*sp;p.vy+=ny*sp;if(p.up){p.up=false;api.beep(520,.05,'square',.04)}
+           const k=1-Math.min(.18,sp/5000);ball.vx*=k;ball.vy*=k;
+           if(ball.vy>-260)ball.vy=-260;
+           p.x+=nx*(BR+PR-d);p.y+=ny*(BR+PR-d);
+         }
+       }
+       ball.t=(ball.t||0)+dt;
+       if(ball.y<90||ball.t>3){ball.done=true;phase='settle';settleT=0}
+     }else if(phase==='settle'){
+       settleT+=dt;
+       stepPins(dt);
+       if(!moving()||settleT>5){
+         for(const p of pins)if(!p.gone){p.vx=0;p.vy=0}
+         phase='score';
+       }
+     }else if(phase==='score'){
+       const down=downCount(),knocked=down-prevDown;
+       if(knocked>0)api.add(knocked*10);
+       prevDown=down;
+       if(rollsLeft===2&&down===10){api.add(150);api.beep(1200,.3,'sine',.05);msg='STRIKE! +150';msgT=1.6;endFrame()}
+       else if(rollsLeft===1&&down===10){api.add(100);api.beep(1000,.25,'sine',.05);msg='SPARE! +100';msgT=1.6;endFrame()}
+       else if(rollsLeft===2){firstDown=down;rollsLeft=1;ball=null;phase='aim'}
+       else endFrame();
+     }
+   };
+   function endFrame(){
+     ball=null;frame++;rollsLeft=2;
+     if(frame>10){api.over('GAME!','Final pins down: '+downCount(),'Score '+api.getScore());phase='over';return}
+     resetPins();phase='aim';
+   }
+   // Standing pin: a belly circle at the back, a red neck band, and a smaller head toward the bowler.
+   function drawPin(g,p){
+     g.fillStyle='#fff';g.beginPath();g.arc(p.x,p.y-3,PR,0,TAU);g.fill();
+     g.beginPath();g.arc(p.x,p.y+5,PR*.6,0,TAU);g.fill();
+     g.fillStyle='#c0314a';g.fillRect(p.x-PR*.6,p.y+2,PR*1.2,2.5);
+   }
+   // Fallen pin: a bottle lying along the direction it fell, head first.
+   function drawDown(g,p){
+     g.save();g.translate(p.x,p.y);g.rotate(p.fdir);
+     g.fillStyle='#e9e6df';g.beginPath();g.ellipse(0,0,PR*1.6,PR*.7,0,0,TAU);g.fill();
+     g.fillStyle='#c0314a';g.fillRect(-PR*.5,-PR*.7,2.5,PR*1.4);
+     g.restore();
+   }
+   this.render=g=>{
+     g.fillStyle='#8a6a3a';g.fillRect(W/2-LANE-20,0,LANE*2+40,H);
+     g.fillStyle='#4a3a22';g.fillRect(W/2-LANE-20,0,20,H);g.fillRect(W/2+LANE,0,20,H);
+     g.fillStyle='#b08a52';g.fillRect(W/2-LANE,0,LANE*2,H);
+     for(const p of pins){if(p.gone)continue;if(p.up)drawPin(g,p);else drawDown(g,p)}
+     if(phase==='aim'){g.fillStyle='#ffe14d';g.fillRect(aimX-2,H-160,4,30)}
+     if(ball&&!ball.done){g.fillStyle='#2b6cff';g.beginPath();g.arc(ball.x,ball.y,BR,0,TAU);g.fill()}
+     g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='center';g.fillText('Frame '+Math.min(10,frame)+'/10   Rolls left '+rollsLeft,W/2,H-20);
+     if(msgT>0){g.fillStyle='#ffe14d';g.font='900 56px system-ui';g.fillText(msg,W/2,H/2)}
+     g.textAlign='left';
+   };
+  }});
 
 /* ---- DARTS ---- */
 reg({id:'darts',name:'Dart Dash',genre:'Sports',emoji:'🎯',tag:'arcade',bg:'#14101c',

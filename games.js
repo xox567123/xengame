@@ -3976,12 +3976,24 @@ let activeFilter='all',query='';
 const genres0=['all',...new Set(GAMES.map(g=>g.tag))];
 const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps'};
 // The category pills. The Manage pill appears only for the admin account.
+// The category pills. Admins also get a Manage pill.
 function buildFilters(){
-  const genres=genres0;
+  const genres=isAdminUser()?[...genres0,'manage']:genres0;
   if(!genres.includes(activeFilter))activeFilter='all';
-  filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t===activeFilter?' class="on"':''}>${label[t]||t[0].toUpperCase()+t.slice(1)}</button>`).join('');
+  filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t===activeFilter?' class="on"':''}>${label[t]||(t==='manage'?'Manage':t[0].toUpperCase()+t.slice(1))}</button>`).join('');
 }
-filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));renderCards()};
+// Shows the Manage view for the Manage pill, and the game grid for every other pill.
+function applyView(){
+  const manage=activeFilter==='manage'&&isAdminUser();
+  $('manageView').hidden=!manage;
+  // Everything in the arcade's main column (games, headings, the public feedback form) steps aside for Manage.
+  for(const el of document.querySelector('main').children)if(el.id!=='manageView')el.hidden=manage;
+  refreshHero();
+  if(manage)loadManage();
+  else renderCards();
+}
+function refreshHero(){$('heroWrap').hidden=activeFilter==='manage'||!isShown(heroG)}
+filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));applyView()};
 $('search').oninput=e=>{query=e.target.value.toLowerCase();renderCards()};
 // hero = Dead Wave
 const heroG=GAMES.find(g=>g.id==='deadwave');
@@ -4063,7 +4075,6 @@ function refreshAuthUI(){
   const who=signedInAs();
   $('authBox').style.display=who?'none':'';
   $('signedBox').style.display=who?'':'none';
-  $('admBox').style.display=(who&&isAdminUser())?'':'none';
   $('whoName').textContent=who;
   $('blockSection').style.display=isOwner()?'':'none';
   // Premium popup: the redeem box for signed-in players, a log-in button otherwise
@@ -4073,7 +4084,6 @@ function refreshAuthUI(){
 function openAccount(){
   $('accOv').style.display='flex';$('accMsg').textContent='';
   refreshAuthUI();
-  if(signedInAs()&&isAdminUser()){renderVisList();openAdmin();loadFbInbox();loadAccounts();loadBlocks()}
 }
 $('nickBtn').onclick=openAccount;
 $('accClose').onclick=()=>$('accOv').style.display='none';
@@ -4181,7 +4191,7 @@ async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}ca
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
 function updateAdminBtn(){
-  if(typeof filterBox!=='undefined'&&filterBox)renderCards();
+  if(typeof filterBox!=='undefined'&&filterBox){buildFilters();applyView()}
 }
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
@@ -4272,9 +4282,9 @@ async function loadVisibility(){
     const j=await r.json();
     hiddenGames=new Set(Array.isArray(j.hidden)?j.hidden:[]);
   }catch(e){}
-  $('heroWrap').hidden=!isShown(heroG);
+  refreshHero();
   renderCards();
-  if(signedInAs()&&isAdminUser())renderVisList();
+  if(activeFilter==='manage')renderVisList();
 }
 // One row per game with an on/off switch. Admins see every game.
 function renderVisList(){
@@ -4299,8 +4309,76 @@ async function setGameVisible(id,visible){
   try{
     await admCall('setGameVisible',{game:id,visible});
     if(visible)hiddenGames.delete(id);else hiddenGames.add(id);
-    $('heroWrap').hidden=!isShown(heroG);
+    refreshHero();
     renderVisList();renderCards();
   }catch(e){$('visNote').textContent=e.message}
 }
 loadVisibility();
+
+/* ===== MANAGE TAB (admins): overview, game switches, scores, premium codes, feedback, accounts and blocks ===== */
+// Everything in the Manage tab loads together when the tab opens.
+function loadManage(){
+  renderVisList();
+  loadOverview();
+  loadScores();
+  openAdmin();
+  loadFbInbox();
+  loadAccounts();
+  if(isOwner())loadBlocks();
+}
+// Overview counts from the same lists the sections below use.
+async function loadOverview(){
+  const box=$('mgStats'),note=$('mgOverNote');
+  box.innerHTML='<p class="muted">Loading…</p>';note.textContent='';
+  try{
+    const [accs,codes,fb]=await Promise.all([admCall('listAccounts'),admCall('listCodes'),admCall('listFeedback')]);
+    const now=Date.now();
+    const tiles=[
+      ['Accounts',accs.length],
+      ['Premium right now',accs.filter(a=>a.premiumUntil>now).length],
+      ['Admins',accs.filter(a=>a.isAdmin).length],
+      ['Unused codes',codes.filter(c=>!c.used).length],
+      ['Open feedback',fb.filter(f=>f.status!=='resolved').length],
+      ['Games shown',GAMES.filter(isShownForVisitors).length],
+      ['Games hidden',GAMES.filter(g=>hiddenGames.has(g.id)).length]
+    ];
+    box.innerHTML=tiles.map(([k,v])=>'<div class="mgStat"><b>'+v+'</b><span>'+k+'</span></div>').join('');
+  }catch(e){box.innerHTML='';note.textContent=e.message}
+}
+// Visitors' view of a game: hidden games are hidden whoever is looking (admins see the switch, not the list).
+const isShownForVisitors=g=>!hiddenGames.has(g.id);
+// Score manager: pick a game, see its board, remove a name, add a score, or clear the board.
+function fillScoreGames(){
+  const sel=$('scoreGame');
+  if(!sel.options.length)sel.innerHTML=GAMES.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('');
+}
+async function loadScores(){
+  fillScoreGames();
+  const id=$('scoreGame').value,box=$('scoreList');
+  $('scoreNote').textContent='';
+  box.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const r=await fetch(SCORE_API+'/scores/'+encodeURIComponent(id)+'?n=50');
+    const rows=await r.json();
+    if(!Array.isArray(rows)||!rows.length){box.innerHTML='<p class="muted">No scores on this board yet.</p>';return}
+    box.innerHTML='<table class="lbt"><tr><th>#</th><th>Name</th><th>Score</th><th></th></tr>'+rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td><td><button class="mbtn ghost scoreDel" data-n="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td></tr>').join('')+'</table>';
+    box.querySelectorAll('.scoreDel').forEach(b=>b.onclick=()=>removeScoreRow(id,b.dataset.n));
+  }catch(e){box.innerHTML='';$('scoreNote').textContent=e.message}
+}
+async function removeScoreRow(game,name){
+  if(!confirm('Remove '+name+' from this board?'))return;
+  try{await admCall('removeScore',{game,name});loadScores()}catch(e){$('scoreNote').textContent=e.message}
+}
+$('scoreGame').onchange=loadScores;
+$('scoreRefresh').onclick=loadScores;
+$('scoreClear').onclick=async()=>{
+  const game=$('scoreGame').value;
+  if(!confirm('Clear every score on this board? This cannot be undone.'))return;
+  try{await admCall('clearScores',{game});loadScores()}catch(e){$('scoreNote').textContent=e.message}
+};
+$('scoreAdd').onclick=async()=>{
+  const game=$('scoreGame').value,name=$('scoreName').value.trim(),score=Math.floor(+$('scoreVal').value);
+  if(!name||!(score>0)){$('scoreNote').textContent='Enter a name and a score above zero.';return}
+  try{await admCall('addScore',{game,name,score});$('scoreName').value='';$('scoreVal').value='';loadScores()}
+  catch(e){$('scoreNote').textContent=e.message}
+};

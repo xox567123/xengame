@@ -78,6 +78,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 .mtab p{margin:6px 0;color:var(--muted)}
 .mtab .row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center}
 .mtab input{padding:10px;font:600 15px system-ui;background:#05070a;color:#fff;border:1px solid #ffffff40;border-radius:10px}
+.mgStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.mgStat{background:#0b1222;border:1px solid #ffffff1f;border-radius:12px;padding:12px}.mgStat b{display:block;font:900 26px system-ui;color:#39e6c3}.mgStat span{color:var(--muted);font:600 13px system-ui}
 #manageView[hidden],#grid[hidden],#heroWrap[hidden]{display:none}
 .lbHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .lbHead button{background:#182238;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:700 14px system-ui}
@@ -141,6 +142,49 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 </div></div>
 <main><div class="sec">All Games</div><div class="grid" id="grid"></div>
 <!-- Manage tab (admins only): premium codes, feedback inbox, accounts and blocks -->
+<!-- Manage tab (admins only): overview, game switches, scores, premium codes, feedback, accounts and blocks -->
+<div id="manageView" hidden>
+<section class="mtab" id="mgOverview"><h2>📊 Overview</h2>
+  <div id="mgStats" class="mgStats"></div>
+  <p id="mgOverNote" class="err"></p>
+</section>
+<section class="mtab" id="mgVis"><h2>🎮 Game visibility</h2>
+  <p class="muted">Switch a game off to hide it from everyone. Hidden games stay here so you can turn them back on.</p>
+  <div id="visNote" class="err"></div>
+  <div id="visList" style="max-height:420px;overflow:auto"></div>
+</section>
+<section class="mtab" id="mgScores"><h2>🏆 Scores</h2>
+  <div class="row"><select id="scoreGame" style="padding:8px;border-radius:8px;background:#05070a;color:#fff;border:1px solid #ffffff40;font:600 14px system-ui"></select><button class="mbtn ghost" id="scoreRefresh">Refresh</button><button class="mbtn ghost" id="scoreClear">Clear this board</button></div>
+  <div id="scoreList" style="max-height:340px;overflow:auto"></div>
+  <div class="row"><input id="scoreName" maxlength="40" placeholder="Name" style="flex:1;min-width:120px"><input id="scoreVal" type="number" placeholder="Score" style="width:120px"><button class="mbtn" id="scoreAdd">Add score</button></div>
+  <p id="scoreNote" class="err"></p>
+</section>
+<section class="mtab" id="admPremOv"><h2>🛠 Premium codes</h2>
+<p>Make a one-use code. Pick how much premium time it gives:</p>
+<div class="row" style="flex-wrap:wrap">
+<button class="mbtn" data-days="1">1 day</button><button class="mbtn" data-days="7">1 week</button><button class="mbtn" data-days="30">1 month</button><button class="mbtn" data-days="180">6 months</button><button class="mbtn" data-days="365">1 year</button>
+</div>
+<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#39e6c3;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
+<p class="err" id="admErr"></p>
+<div id="admList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
+</section>
+
+<!-- leaderboard popup -->
+<section class="mtab" id="admFbOv"><h2>📬 Feedback inbox</h2>
+<p id="admFbNote" class="err"></p>
+<div id="admFbList" style="max-height:440px;overflow:auto"></div>
+</section>
+
+<section class="mtab" id="admAccOv"><h2>👥 Accounts &amp; blocks</h2>
+<p id="admAccNote" class="err"></p>
+<h2 style="font-size:16px;margin-top:6px">Accounts</h2>
+<div id="admAccList" style="max-height:260px;overflow:auto"></div>
+<div id="blockSection" style="display:none"><h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
+<p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
+<div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
+<div id="blockList"></div>
+</div></section>
+</div>
 </main>
 <section class="fb" id="feedbackBox">
 <h2 class="sec" style="margin:0 0 10px">Feedback</h2>
@@ -209,39 +253,6 @@ document.getElementById('extraBtn').addEventListener('click',function(){
   <div class="row"><button class="mbtn ghost" id="logoutBtn">Log out</button></div>
 </div>
 <p class="err" id="accMsg"></p>
-<div id="admBox" style="display:none">
-  <h2 style="font-size:16px;margin-top:14px">Game visibility</h2>
-  <p class="muted" style="font-size:13px">Switch a game off to hide it from everyone. You can still see hidden games here.</p>
-  <div id="visNote" class="err"></div>
-  <div id="visList" style="max-height:340px;overflow:auto"></div>
-  <h2 style="font-size:16px;margin-top:18px">Admin tools</h2>
-<section class="mtab" id="admPremOv"><h2>🛠 Premium codes</h2>
-<p>Make a one-use code. Pick how much premium time it gives:</p>
-<div class="row" style="flex-wrap:wrap">
-<button class="mbtn" data-days="1">1 day</button><button class="mbtn" data-days="7">1 week</button><button class="mbtn" data-days="30">1 month</button><button class="mbtn" data-days="180">6 months</button><button class="mbtn" data-days="365">1 year</button>
-</div>
-<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#39e6c3;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
-<p class="err" id="admErr"></p>
-<div id="admList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
-</section>
-
-<!-- leaderboard popup -->
-<section class="mtab" id="admFbOv"><h2>📬 Feedback inbox</h2>
-<p id="admFbNote" class="err"></p>
-<div id="admFbList" style="max-height:440px;overflow:auto"></div>
-</section>
-
-<section class="mtab" id="admAccOv"><h2>👥 Accounts &amp; blocks</h2>
-<p id="admAccNote" class="err"></p>
-<h2 style="font-size:16px;margin-top:6px">Accounts</h2>
-<div id="admAccList" style="max-height:260px;overflow:auto"></div>
-<div id="blockSection" style="display:none"><h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
-<p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
-<div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
-<div id="blockList"></div>
-</div></section>
-
-</div>
 </div></div>
 
 <div class="modal" id="lbOv"><div class="mbox wide">

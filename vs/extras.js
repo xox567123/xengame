@@ -90,7 +90,6 @@ VS.shop = (function () {
     { id: 'ammo', name: 'Ammo refill (all weapons)', price: 80 },
     { id: 'armor', name: 'Body armour (100)', price: 300 },
     { id: 'grenade', name: 'Grenades x2', price: 150 },
-    { id: 'smg', name: 'SMG (buy)', price: 450, weapon: 'smg' },
     { id: 'shotgun', name: 'Shotgun', price: 350, weapon: 'shotgun' },
     { id: 'rifle', name: 'Rifle', price: 900, weapon: 'rifle' }
   ];

@@ -151,7 +151,7 @@ VS.world = (function () {
     const ax = ai * P, az = aj * P, bx = bi * P, bz = bj * P;
     const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
     const ux = dx / len, uz = dz / len;
-    const rx = uz, rz = -ux;   // right-hand vector for forward (ux, uz)
+    const rx = -uz, rz = ux;   // right-hand vector for forward (ux, uz)
     const off = laneOffset === undefined ? C.LANE : laneOffset;
     return {
       x: ax + dx * t + rx * off,

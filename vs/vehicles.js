@@ -237,7 +237,7 @@ VS.vehicles = (function () {
 
     // Moves the car in world space and resolves collisions with the city.
     integrate(dt) {
-      this.h -= this.w * dt;            // left turn (positive w) decreases heading
+      this.h += this.w * dt;            // left turn (positive w) increases heading
       const v = this.worldVel();
       const nx = this.x + v.x * dt, nz = this.z + v.z * dt;
       const fx = Math.sin(this.h), fz = Math.cos(this.h);
@@ -401,7 +401,7 @@ VS.vehicles = (function () {
     const t = ((c.x - ax) * ux + (c.z - az) * uz);       // distance along the segment
     const tt = VS.clamp(t + lookAhead, 0, len);
     const off = C.LANE;
-    const rx = uz, rz = -ux;
+    const rx = -uz, rz = ux;
     return { x: ax + ux * tt + rx * off, z: az + uz * tt + rz * off, t: t, len: len, ux: ux, uz: uz };
   }
 
@@ -437,7 +437,7 @@ VS.vehicles = (function () {
     const dxT = tgt.x - c.x, dzT = tgt.z - c.z;
     const desired = Math.atan2(dxT, dzT);
     const err = VS.angleDiff(c.h, desired);
-    const steer = VS.clamp(err * 2.0, -1, 1);
+    const steer = VS.clamp(-err * 2.0, -1, 1);
     const speedErr = want - c.vx;
     let throttle = 0, brake = 0;
     if (speedErr > 0.5) throttle = VS.clamp(speedErr * 0.35, 0, 0.7);
@@ -480,7 +480,7 @@ VS.vehicles = (function () {
     const d = Math.hypot(dx, dz);
     const desired = Math.atan2(dx, dz);
     const err = VS.angleDiff(c.h, desired);
-    const steer = VS.clamp(err * 2.4, -1, 1);
+    const steer = VS.clamp(-err * 2.4, -1, 1);
     let want = d > 60 ? 30 : d > 20 ? 16 : 0;
     if (c.stopTimer > 0) want = 0;
     const speedErr = want - c.vx;

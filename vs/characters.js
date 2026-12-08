@@ -481,7 +481,7 @@ VS.player = (function () {
     const iz0 = (VS.input.isDown('s') || VS.input.isDown('arrowdown') ? 1 : 0) - (VS.input.isDown('w') || VS.input.isDown('arrowup') ? 1 : 0);
     // Forward is away from the camera; right is the right-hand vector of that.
     const fx = -Math.sin(P.camYaw), fz = -Math.cos(P.camYaw);
-    const rx = fz, rz = -fx;
+    const rx = -fz, rz = fx;   // screen-right for a camera looking along (fx, fz)
     let mx = rx * ix0 + fx * -iz0, mz = rz * ix0 + fz * -iz0;
     const moving = Math.abs(ix0) + Math.abs(iz0) > 0;
     const L = Math.hypot(mx, mz) || 1;

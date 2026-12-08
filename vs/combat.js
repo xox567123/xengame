@@ -191,24 +191,24 @@ VS.combat = (function () {
   const W = VS.world;
   const CM = {};
 
+  // Gun stats from Dead Wave. The models and animations live in guns.js.
   const WEAPONS = {
-    pistol: { name: 'PISTOL', cd: 0.22, dmg: 24, spread: 0.012, mag: 12, reserve: 60, reload: 1.4, auto: false, pellets: 1, range: 220, sound: 'pistol' },
-    smg: { name: 'SMG', cd: 0.085, dmg: 15, spread: 0.035, mag: 30, reserve: 150, reload: 1.8, auto: true, pellets: 1, range: 160, sound: 'smg' },
-    shotgun: { name: 'SHOTGUN', cd: 0.85, dmg: 11, spread: 0.085, mag: 6, reserve: 30, reload: 2.4, auto: false, pellets: 8, range: 60, sound: 'shotgun' },
-    rifle: { name: 'RIFLE', cd: 0.14, dmg: 42, spread: 0.006, mag: 20, reserve: 90, reload: 2.2, auto: true, pellets: 1, range: 400, sound: 'rifle' }
+    pistol: { name: 'PISTOL', cd: 0.16, dmg: 22, spread: 0.004, mag: 12, reserve: 88, reload: 2.0, auto: true, pellets: 1, range: 220, sound: 'pistol' },
+    rifle: { name: 'RIFLE', cd: 0.092, dmg: 19, spread: 0.005, mag: 30, reserve: 120, reload: 2.4, auto: true, pellets: 1, range: 400, sound: 'rifle' },
+    shotgun: { name: 'SHOTGUN', cd: 0.2, dmg: 13, spread: 0.085, mag: 7, reserve: 28, reload: 3.6, auto: true, pellets: 9, range: 60, sound: 'shotgun' }
   };
   CM.WEAPONS = WEAPONS;
-  const ORDER = ['pistol', 'smg', 'shotgun', 'rifle'];
+  const ORDER = ['pistol', 'rifle', 'shotgun'];
 
   // Ammo state for the player.
   const ammo = {};
   for (const k of ORDER) ammo[k] = { mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve };
-  let current = 'pistol', cool = 0, reloadT = 0;
+  let current = 'pistol', cool = 0;
   CM.current = () => current;
   CM.ammo = () => ammo[current];
   CM.reset = function () {
     for (const k of ORDER) { ammo[k].mag = WEAPONS[k].mag; ammo[k].reserve = WEAPONS[k].reserve; }
-    current = 'pistol'; cool = 0; reloadT = 0;
+    current = 'pistol'; cool = 0;
     grenades.length = 0;
     CM.grenadeCount = 3;
   };
@@ -222,7 +222,7 @@ VS.combat = (function () {
     if (!WEAPONS[name] || !unlocked[name]) return;
     current = name;
     VS.human.setGun(VS.player.human.parts, name);
-    if (VS.fps) VS.fps.setWeapon(name);
+    if (VS.guns) VS.guns.select(name);
     VS.bus.emit('weapon', { name: WEAPONS[name].name, mag: ammo[name].mag, reserve: ammo[name].reserve });
   };
   CM.grenadeCount = 3;
@@ -341,57 +341,34 @@ VS.combat = (function () {
   };
 
   /* ---------------- player firing ---------------- */
-  CM.playerFire = function (cam) {
+  // One shot from the viewmodel (guns.js): traces every pellet and applies damage.
+  // The ammo, cadence, recoil and animation are handled in guns.js.
+  CM.fireGun = function (s) {
     const P = VS.player;
     if (P.dead) return;
-    const w = WEAPONS[current];
-    const a = ammo[current];
-    if (cool > 0 || reloadT > 0) return;
-    if (a.mag <= 0) { CM.reload(); return; }
-    cool = w.cd;
-    a.mag--;
-    VS.audio.gunshot(w.sound);
-    VS.shake(0.12 + w.dmg * 0.002);
-    // Muzzle position: hand height in front of the body.
-    const ox = P.car ? P.car.x : P.x, oz = P.car ? P.car.z : P.z;
-    const oy = P.car ? 1.2 : 1.35;
-    const aim = CM.aimPoint(cam.origin.x, cam.origin.y, cam.origin.z, cam.dir.x, cam.dir.y, cam.dir.z, 300);
-    let dx0 = aim.x - ox, dy0 = aim.y - oy, dz0 = aim.z - oz;
-    const L = Math.hypot(dx0, dy0, dz0) || 1;
-    dx0 /= L; dy0 /= L; dz0 /= L;
-    const muzzleX = ox + dx0 * 0.8, muzzleY = oy + dy0 * 0.8, muzzleZ = oz + dz0 * 0.8;
-    VS.fx.flash(muzzleX, muzzleY, muzzleZ);
-    const pellets = w.pellets;
-    // Spread depends on movement, stance, aiming and bloom (see fps.js).
-    const inCarPenalty = VS.fps ? VS.fps.spreadMul(P) : (P.car ? 2.2 : 1);
-    if (VS.fps) VS.fps.onShot(current);
-    for (let p = 0; p < pellets; p++) {
-      const sx = (VS.rnd() - 0.5) * 2 * w.spread * inCarPenalty;
-      const sy = (VS.rnd() - 0.5) * 2 * w.spread * inCarPenalty;
-      // Rotate direction by small random angles around up and right.
-      let dx = dx0 + sx, dy = dy0 + sy, dz = dz0 - sx * 0.2;
+    const aim = CM.aimPoint(s.origin.x, s.origin.y, s.origin.z, s.base.x, s.base.y, s.base.z, 300);
+    let bx = aim.x - s.muzzle.x, by = aim.y - s.muzzle.y, bz = aim.z - s.muzzle.z;
+    const L = Math.hypot(bx, by, bz) || 1;
+    bx /= L; by /= L; bz /= L;
+    const w = WEAPONS[s.name];
+    for (let p = 0; p < s.pellets; p++) {
+      let dx = bx + (VS.rnd() - 0.5) * s.spread;
+      let dy = by + (VS.rnd() - 0.5) * s.spread;
+      let dz = bz + (VS.rnd() - 0.5) * s.spread;
       const DL = Math.hypot(dx, dy, dz) || 1;
       dx /= DL; dy /= DL; dz /= DL;
-      const hit = trace(muzzleX, muzzleY, muzzleZ, dx, dy, dz, w.range, w.dmg, 'player');
-      VS.fx.tracer(muzzleX, muzzleY, muzzleZ, hit.x, hit.y, hit.z, false);
+      const hit = trace(s.muzzle.x, s.muzzle.y, s.muzzle.z, dx, dy, dz, w.range, s.dmg, 'player');
+      VS.fx.tracer(s.muzzle.x, s.muzzle.y, s.muzzle.z, hit.x, hit.y, hit.z, false);
     }
     // Gunfire is heard: nearby pedestrians panic and witnesses report it.
     for (const pd of VS.human.peds) {
-      if (!pd.dead && VS.dist(pd.x, pd.z, P.x, P.z) < 30) pd.state = 'flee', pd.fleeT = 6;
+      if (!pd.dead && VS.dist(pd.x, pd.z, P.x, P.z) < 30) { pd.state = 'flee'; pd.fleeT = 6; }
     }
     VS.wanted.report('gunfire', P.x, P.z);
-    VS.bus.emit('weapon', { name: w.name, mag: a.mag, reserve: a.reserve });
-    if (a.mag <= 0) CM.reload();
   };
 
-  CM.reload = function () {
-    const a = ammo[current], w = WEAPONS[current];
-    if (reloadT > 0 || a.mag === w.mag || a.reserve <= 0) return;
-    reloadT = w.reload;
-    VS.audio.reload();
-    VS.bus.emit('reload', { time: w.reload });
-    VS.toast('Reloading...', w.reload * 1000);
-  };
+  // Reloading is driven by guns.js (it owns the reload animation and timing).
+  CM.reload = function () { if (VS.guns) VS.guns.reload(); };
 
   CM.throwGrenade = function (cam) {
     const P = VS.player;
@@ -481,29 +458,7 @@ VS.combat = (function () {
   /* ---------------- per-frame ---------------- */
   CM.update = function (dt, cam, input) {
     cool -= dt;
-    if (reloadT > 0) {
-      reloadT -= dt;
-      if (reloadT <= 0) {
-        const a = ammo[current], w = WEAPONS[current];
-        const need = w.mag - a.mag;
-        const take = Math.min(need, a.reserve);
-        a.mag += take; a.reserve -= take;
-        VS.bus.emit('weapon', { name: w.name, mag: a.mag, reserve: a.reserve });
-      }
-    }
-    // Weapon selection.
-    if (input.wasPressed('1')) CM.select('pistol');
-    if (input.wasPressed('2')) CM.select('smg');
-    if (input.wasPressed('3')) CM.select('shotgun');
-    if (input.wasPressed('4')) CM.select('rifle');
-    if (input.wasPressed('r') && !VS.player.dead) CM.reload();
-    if (input.wasPressed('g')) CM.throwGrenade(cam);
-    // Fire: hold for automatic weapons, press for semi-automatic.
-    const wantFire = input.lmb || input.isDown('f');
-    const w = WEAPONS[current];
-    const lmbPress = lmbEdge();          // always sampled so the edge state stays correct
-    const fPress = input.wasPressed('f');
-    if ((w.auto && wantFire) || lmbPress || fPress) CM.playerFire(cam);
+    if (input.wasPressed('g') && !VS.player.dead) CM.throwGrenade(cam);
     // Grenades in flight.
     for (let i = grenades.length - 1; i >= 0; i--) {
       const g = grenades[i];
@@ -522,17 +477,6 @@ VS.combat = (function () {
     }
   };
 
-  // Mouse button edge detection for semi-automatic fire.
-  let lmbWas = false;
-  function lmbEdge() {
-    const now = VS.input.lmb;
-    const edge = now && !lmbWas;
-    lmbWas = now;
-    return edge;
-  }
-
-  CM.accuracy = () => WEAPONS[current].spread;
-  CM.reloading = () => reloadT > 0;
   CM.WEAPON_LIST = ORDER;
 
   return CM;

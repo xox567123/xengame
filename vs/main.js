@@ -53,7 +53,7 @@ VS.camera = (function () {
     const dx = Math.sin(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
     // Over-the-shoulder offset when aiming (camera's right-hand vector).
     const shoulder = aiming ? 0.75 : 0;
-    const rx = -Math.cos(yaw), rz = Math.sin(yaw);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);   // camera right-hand vector
     let cx = tx + dx * C.dist + rx * shoulder;
     let cy = ty + dy * C.dist;
     let cz = tz + dz * C.dist + rz * shoulder;
@@ -300,6 +300,7 @@ VS.main = (function () {
     // Player first, so the camera and AI see the latest position.
     P.update(dt, VS.input);
     VS.fps.update(dt, P, VS.input);
+    VS.guns.update(dt, P, VS.input);
     VS.vehicles.update(dt, P.car);
     VS.human.update(dt, P);
     VS.camera.update(dt);
@@ -344,6 +345,7 @@ VS.main = (function () {
     VS.hud.init();
     VS.extrasHud.init();
     VS.fps.init(scene, VS.camera.cam, renderer.domElement);
+    VS.guns.init(scene, VS.camera.cam);
     VS.player.spawnHuman(VS.world.spawn.x, VS.world.spawn.z);
     VS.combat.select('pistol');
     VS.camera.update(0.5);

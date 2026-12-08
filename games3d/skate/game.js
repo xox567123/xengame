@@ -275,7 +275,7 @@ SK.Game.prototype.handleEvent = function (ev, dt) {
       if (ev.value >= 100 && ev.value > this.bestTrickPts) { this.bestTrick = ev.name; this.bestTrickPts = ev.value; }
       if (ev.name.indexOf('Flip') >= 0) this.flips++;
       this.bestSpin = Math.max(this.bestSpin, sk.spinAcc);
-      this.hud.popup(ev.name + ' +' + pts + (this.combo > 1 ? '  x' + this.combo : ''), '#ffd23a');
+      this.hud.popup(ev.name + ' +' + pts + (this.combo > 1 ? '  x' + SK.comboMult(this.combo - 1) : ''), '#ffd23a');
       // A grind straight into a trick is a rail link.
       if (this.elapsed - this.lastGrindAt < 1.6) {
         this.score += 60;

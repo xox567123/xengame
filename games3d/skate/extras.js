@@ -90,8 +90,26 @@ SK.grindPoints = function (t, spins) {
   return Math.round(30 + t * 35 + spins * 0.2);
 };
 
-// Score for a clean trick with a combo multiplier that tops out at x3.5.
+// Score for a clean trick, scaled by the combo multiplier.
+// The combo multiplier climbs with every trick in a row: x1 at the start, x25 after about 15 tricks,
+// and it tops out at x1000 around 31 tricks. Each band has a name shown on the HUD.
+SK.COMBO_BANDS = [
+  { min: 1, name: '' },
+  { min: 5, name: 'NICE' },
+  { min: 10, name: 'HOT' },
+  { min: 15, name: 'ON FIRE' },
+  { min: 20, name: 'UNSTOPPABLE' },
+  { min: 26, name: 'LEGENDARY' }
+];
+SK.comboMult = function (combo) {
+  if (combo <= 0) return 1;
+  return Math.min(1000, Math.round(Math.pow(1.25, combo - 1)));
+};
+SK.comboBand = function (combo) {
+  let name = '';
+  for (const b of SK.COMBO_BANDS) if (combo >= b.min) name = b.name;
+  return name;
+};
 SK.trickScore = function (value, combo) {
-  const mult = 1 + Math.min(combo, 10) * 0.25;
-  return Math.round(value * mult);
+  return Math.round(value * SK.comboMult(combo));
 };

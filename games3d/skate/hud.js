@@ -275,12 +275,13 @@ SK.HUD.prototype.frame = function (dt, d) {
     this.hintT -= dt;
     if (this.hintT <= 0) this.hint.textContent = this.g.opts.hints ? this.hintDefault : '';
   }
-  const mult = 1 + Math.min(d.combo, 10) * 0.25;
+  const mult = SK.comboMult(d.combo);
+  const band = SK.comboBand(d.combo);
   const modeName = SK.MODES[d.mode] ? SK.MODES[d.mode].name : '';
   this.stats.innerHTML = '<div style="color:#9aa6b8;font-size:12px">' + modeName.toUpperCase() + '</div>' +
     '<div class="time">' + Math.max(0, Math.ceil(d.timeLeft)) + 's</div>' +
     '<div class="score">' + d.score + '</div>' +
-    '<div class="combo">' + (d.combo > 0 ? 'COMBO ' + d.combo + ' · x' + mult.toFixed(2) : 'No combo') + '</div>' +
+    '<div class="combo">' + (d.combo > 0 ? (band ? band + ' ' : '') + 'COMBO ' + d.combo + ' · x' + mult : 'No combo') + '</div>' +
     '<div style="color:#9aa6b8">Best ' + d.best + ' · Clean ' + d.clean + ' · Bails ' + d.bails + '</div>' +
     (d.grinding ? '<div style="color:#ffd23a">GRINDING</div>' : '') +
     (d.manualOn ? '<div style="color:#9bd8ff">MANUAL ' + d.manualT.toFixed(1) + 's</div>' : '') +

@@ -454,7 +454,8 @@ RACE.Game = (function () {
     const frozen = G.phase === 'countdown';
     const thr = !frozen && (I.isDown('w') || I.isDown('arrowup')) ? 1 : 0;
     const brk = I.isDown('s') || I.isDown('arrowdown') ? 1 : 0;
-    let steer = (I.isDown('d') || I.isDown('arrowright') ? 1 : 0) - (I.isDown('a') || I.isDown('arrowleft') ? 1 : 0);
+    // Positive steer turns the car to its left (the physics convention), so A steers left and D steers right.
+    let steer = (I.isDown('a') || I.isDown('arrowleft') ? 1 : 0) - (I.isDown('d') || I.isDown('arrowright') ? 1 : 0);
     // Steering assist: with no steer input, gently turn the car back toward the racing line.
     if (G.assist && steer === 0 && G.player && G.player.off !== undefined && Math.abs(G.player.off) > G.track.width / 2 - 1) {
       const ahead = G.track.at(G.player.s + 18, 0);

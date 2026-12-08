@@ -879,8 +879,12 @@ const DW_RESTOCK=[
 ];
 const dwPerks={};
 function perkChoices(n){
-  const pool=DW_PERKS.map(p=>({id:p.id,name:p.name+(dwPerks[p.id]?' ×'+(dwPerks[p.id]+1):''),desc:p.desc,apply:()=>{dwPerks[p.id]=(dwPerks[p.id]||0)+1}}));
+  // Every perk can be taken again and stacks. One offer always includes a perk you already own when you have one.
+  const mk=p=>({id:p.id,name:p.name+(dwPerks[p.id]?' ×'+(dwPerks[p.id]+1):''),desc:p.desc+(dwPerks[p.id]?' You have '+dwPerks[p.id]+'. Take it again to stack.':''),apply:()=>{dwPerks[p.id]=(dwPerks[p.id]||0)+1}});
+  const owned=DW_PERKS.filter(p=>dwPerks[p.id]);
   const out=[];
+  if(owned.length)out.push(mk(owned[Math.floor(R()*owned.length)]));
+  const pool=DW_PERKS.filter(p=>!out.some(o=>o.id===p.id)).map(mk);
   while(out.length<n&&pool.length)out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
   while(out.length<n){
     const r=DW_RESTOCK[Math.floor(R()*DW_RESTOCK.length)];

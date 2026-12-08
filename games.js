@@ -24,6 +24,9 @@ function sessionToken(){try{return localStorage.getItem('xen_token')||''}catch(e
 function signedInAs(){try{return localStorage.getItem('xen_user')||''}catch(e){return ''}}
 function isOwner(){try{return localStorage.getItem('xen_owner')==='1'}catch(e){return false}}
 function isAdminUser(){try{return localStorage.getItem('xen_admin')==='1'}catch(e){return false}}
+// Games the owner has switched off. Admins still see them (in the Account menu and the grid).
+let hiddenGames=new Set();
+function isShown(g){return isAdminUser()||!hiddenGames.has(g.id)}
 function saveSession(token,username,owner,until,admin){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0));localStorage.setItem('xen_admin',admin?'1':'')}catch(e){}}
 function clearSession(){try{['xen_token','xen_user','xen_owner','xen_admin','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
 // Temporary access code for school use: 3130 gives 7 days of premium on this device only. It stops after TEMP_CODE_ENDS.
@@ -3971,24 +3974,14 @@ reg({id:'chess',name:'Chess vs Stockfish',genre:'Chess',emoji:'♟️',tag:'stra
 const grid=$('grid'),filterBox=$('filters');
 let activeFilter='all',query='';
 const genres0=['all',...new Set(GAMES.map(g=>g.tag))];
-const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps',manage:'Manage'};
+const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps'};
 // The category pills. The Manage pill appears only for the admin account.
 function buildFilters(){
-  const genres=isAdminUser()?[...genres0,'manage']:genres0;
+  const genres=genres0;
   if(!genres.includes(activeFilter))activeFilter='all';
   filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t===activeFilter?' class="on"':''}>${label[t]||t[0].toUpperCase()+t.slice(1)}</button>`).join('');
 }
-// Shows the Manage view for the Manage pill, and the game grid for every other pill.
-function applyView(){
-  const manage=activeFilter==='manage';
-  $('manageView').hidden=!manage;
-  const hw=$('heroWrap');if(hw)hw.hidden=manage;
-  // Everything in the arcade's main column (games, headings, the public feedback form) steps aside for the Manage view.
-  for(const el of document.querySelector('main').children)if(el.id!=='manageView')el.hidden=manage;
-  if(manage){openAdmin();loadFbInbox();loadAccounts();loadBlocks()}
-  else renderCards();
-}
-filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));applyView()};
+filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));renderCards()};
 $('search').oninput=e=>{query=e.target.value.toLowerCase();renderCards()};
 // hero = Dead Wave
 const heroG=GAMES.find(g=>g.id==='deadwave');
@@ -3997,7 +3990,7 @@ $('heroDesc').textContent=heroG.desc;
 $('hero').onclick=()=>openGame(heroG);
 function thumbCanvas(game){const c=document.createElement('canvas');c.width=900;c.height=560;const tg=c.getContext('2d');if(game.thumb)game.thumb(tg,0);else{tg.fillStyle=game.bg||'#121a2e';tg.fillRect(0,0,900,560);tg.font='160px system-ui';tg.textAlign='center';tg.textBaseline='middle';tg.fillText(game.emoji,450,280)}return c}
 function renderCards(){const q=query.trim();
- const list=GAMES.filter(g=>(activeFilter==='all'||g.tag===activeFilter)&&(!q||g.name.toLowerCase().includes(q)||g.genre.toLowerCase().includes(q)));
+ const list=GAMES.filter(g=>isShown(g)&&(activeFilter==='all'||g.tag===activeFilter)&&(!q||g.name.toLowerCase().includes(q)||g.genre.toLowerCase().includes(q)));
  grid.innerHTML='';
  for(const game of list){const best=getBest(game.id);const card=document.createElement('div');card.className='card';
   card.innerHTML=`<div class="thumb"></div>${game.badge?`<span class="badge">${game.badge}</span>`:''}${best?`<span class="best">★ ${best.toLocaleString()}</span>`:''}<div class="meta"><h3>${game.name}</h3><div class="gen">${game.genre}${PREMIUM_IDS.includes(game.id)?' · ★ PREMIUM':''}</div></div><button class="lbBtn" title="Leaderboard">📄</button>`;
@@ -4070,31 +4063,42 @@ function refreshAuthUI(){
   const who=signedInAs();
   $('authBox').style.display=who?'none':'';
   $('signedBox').style.display=who?'':'none';
-  $('codeBox').style.display=who?'':'none';
+  $('admBox').style.display=(who&&isAdminUser())?'':'none';
   $('whoName').textContent=who;
   $('blockSection').style.display=isOwner()?'':'none';
+  // Premium popup: the redeem box for signed-in players, a log-in button otherwise
+  $('codeBox').style.display=who?'':'none';
+  $('premNeed').style.display=who?'none':'';
 }
+function openAccount(){
+  $('accOv').style.display='flex';$('accMsg').textContent='';
+  refreshAuthUI();
+  if(signedInAs()&&isAdminUser()){renderVisList();openAdmin();loadFbInbox();loadAccounts();loadBlocks()}
+}
+$('nickBtn').onclick=openAccount;
+$('accClose').onclick=()=>$('accOv').style.display='none';
+$('premToAcc').onclick=()=>{premOv.style.display='none';openAccount()};
 function openRedeem(gameName){
   premOv.style.display='flex';
   premMsg.textContent=gameName?gameName+' is a premium game. Sign in, then enter a code to play it.':'';
   premIn.value='';refreshAuthUI();updatePremBtn();
-  setTimeout(()=>{(signedInAs()?premIn:$('authUser')).focus()},50);
+  setTimeout(()=>{if(signedInAs())premIn.focus()},50);
 }
 async function authDo(path){
   const user=$('authUser').value.trim(),pass=$('authPass').value;
-  if(!user||!pass){premMsg.textContent='Enter a username and password.';return}
-  premMsg.textContent='Checking…';
+  if(!user||!pass){accMsg.textContent='Enter a username and password.';return}
+  accMsg.textContent='Checking…';
   try{
     // A browser that already has premium time moves that time to the account it signs into
     const r=await postPlain(path,{username:user,password:pass,localPremiumUntil:premiumUntil()});
-    if(!r.ok){premMsg.textContent=r.j.error||'Could not sign in.';return}
+    if(!r.ok){accMsg.textContent=r.j.error||'Could not sign in.';return}
     const a=r.j.account;
     saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil,r.j.owner||r.j.admin);
     $('authPass').value='';
-    premMsg.textContent='Signed in as '+a.username+'.';
+    accMsg.textContent='Signed in as '+a.username+'.';
     refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
     updateNickBtn();
-  }catch(e){premMsg.textContent='Could not reach the server. Try again in a minute.'}
+  }catch(e){accMsg.textContent='Could not reach the server. Try again in a minute.'}
 }
 $('logBtn').onclick=()=>authDo('/account/login');
 $('signBtn').onclick=()=>authDo('/account/signup');
@@ -4102,7 +4106,7 @@ $('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')authDo('/account
 async function logOut(){
   try{await postPlain('/account/logout',{token:sessionToken()})}catch(e){}
   clearSession();refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
-  premMsg.textContent='Logged out.';
+  $('accMsg').textContent='Logged out.';
 }
 $('logoutBtn').onclick=logOut;
 async function doRedeem(){
@@ -4177,8 +4181,7 @@ async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}ca
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
 function updateAdminBtn(){
-  if(!isAdminUser()&&activeFilter==='manage')activeFilter='all';
-  if(typeof filterBox!=='undefined'&&filterBox){buildFilters();applyView()}
+  if(typeof filterBox!=='undefined'&&filterBox)renderCards();
 }
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
 async function admCall(action,data){
@@ -4260,3 +4263,44 @@ async function resolveFb(id){
 }
 // Start: show the signed-in state and refresh premium from the server
 refreshSession();
+
+/* ===== GAME VISIBILITY: the owner and admins switch games on and off for everyone ===== */
+// Loads the switched-off games from the server. If the server can't be reached, every game shows.
+async function loadVisibility(){
+  try{
+    const r=await fetch(SCORE_API+'/games/visibility');
+    const j=await r.json();
+    hiddenGames=new Set(Array.isArray(j.hidden)?j.hidden:[]);
+  }catch(e){}
+  $('heroWrap').hidden=!isShown(heroG);
+  renderCards();
+  if(signedInAs()&&isAdminUser())renderVisList();
+}
+// One row per game with an on/off switch. Admins see every game.
+function renderVisList(){
+  const box=$('visList');box.innerHTML='';
+  for(const g of GAMES){
+    const on=!hiddenGames.has(g.id);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff14';
+    const name=document.createElement('span');name.textContent=g.name+'  ·  '+g.genre+(on?'':'  (hidden)');
+    name.style.cssText='color:'+(on?'#e8eefc':'#8a94ab');
+    const sw=document.createElement('button');
+    sw.setAttribute('aria-pressed',String(on));sw.title=on?'Showing: click to hide':'Hidden: click to show';
+    sw.style.cssText='flex:0 0 auto;width:52px;height:28px;border-radius:999px;border:1px solid #ffffff40;background:'+(on?'#39e6c3':'#2a3350')+';position:relative;cursor:pointer;padding:0';
+    sw.innerHTML='<span style="position:absolute;top:3px;left:'+(on?'27px':'3px')+';width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s"></span>';
+    sw.onclick=()=>setGameVisible(g.id,!on);
+    row.append(name,sw);box.appendChild(row);
+  }
+}
+// Saves one switch on the server, then updates the grid for everyone who reloads.
+async function setGameVisible(id,visible){
+  $('visNote').textContent='';
+  try{
+    await admCall('setGameVisible',{game:id,visible});
+    if(visible)hiddenGames.delete(id);else hiddenGames.add(id);
+    $('heroWrap').hidden=!isShown(heroG);
+    renderVisList();renderCards();
+  }catch(e){$('visNote').textContent=e.message}
+}
+loadVisibility();

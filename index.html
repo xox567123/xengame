@@ -141,34 +141,6 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 </div></div>
 <main><div class="sec">All Games</div><div class="grid" id="grid"></div>
 <!-- Manage tab (admins only): premium codes, feedback inbox, accounts and blocks -->
-<div id="manageView" hidden>
-<section class="mtab" id="admPremOv"><h2>🛠 Premium codes</h2>
-<p>Make a one-use code. Pick how much premium time it gives:</p>
-<div class="row" style="flex-wrap:wrap">
-<button class="mbtn" data-days="1">1 day</button><button class="mbtn" data-days="7">1 week</button><button class="mbtn" data-days="30">1 month</button><button class="mbtn" data-days="180">6 months</button><button class="mbtn" data-days="365">1 year</button>
-</div>
-<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#39e6c3;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
-<p class="err" id="admErr"></p>
-<div id="admList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
-</section>
-
-<!-- leaderboard popup -->
-<section class="mtab" id="admFbOv"><h2>📬 Feedback inbox</h2>
-<p id="admFbNote" class="err"></p>
-<div id="admFbList" style="max-height:440px;overflow:auto"></div>
-</section>
-
-<section class="mtab" id="admAccOv"><h2>👥 Accounts &amp; blocks</h2>
-<p id="admAccNote" class="err"></p>
-<h2 style="font-size:16px;margin-top:6px">Accounts</h2>
-<div id="admAccList" style="max-height:260px;overflow:auto"></div>
-<div id="blockSection" style="display:none"><h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
-<p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
-<div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
-<div id="blockList"></div>
-</div></section>
-
-</div>
 </main>
 <section class="fb" id="feedbackBox">
 <h2 class="sec" style="margin:0 0 10px">Feedback</h2>
@@ -215,6 +187,18 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <div class="modal" id="premOv"><div class="mbox">
 <h2>⭐ Premium</h2>
 <p>Premium games: Dead Wave, Zombie Defense, Adventure Quest, Stickman Wars, XenOS, Wordle, XenBot and Chess. Premium is kept on your account.</p>
+<div id="premNeed" style="display:none"><p>Log in to redeem a code.</p><div class="row"><button class="mbtn" id="premToAcc">👤 Log in</button></div></div>
+<div id="codeBox" style="display:none">
+  <input id="premIn" maxlength="20" placeholder="Premium code" autocomplete="off" inputmode="numeric">
+  <div class="row"><button class="mbtn" id="premGo">REDEEM</button></div>
+</div>
+<p class="err" id="premMsg"></p>
+<div class="row"><button class="mbtn ghost" id="premClose">Close</button></div>
+</div></div>
+
+<!-- Account menu: log in, log out, and for admins the game switches and admin tools -->
+<div class="modal" id="accOv"><div class="mbox wide" style="max-height:92vh;overflow:auto">
+<div class="lbHead"><h2>👤 Account</h2><button id="accClose">✕ Close</button></div>
 <div id="authBox">
   <input id="authUser" maxlength="40" placeholder="Username" autocomplete="username">
   <input id="authPass" type="password" maxlength="100" placeholder="Password (8+ characters)" autocomplete="current-password">
@@ -224,12 +208,40 @@ document.getElementById('extraBtn').addEventListener('click',function(){
   <p>Signed in as <b id="whoName"></b></p>
   <div class="row"><button class="mbtn ghost" id="logoutBtn">Log out</button></div>
 </div>
-<div id="codeBox" style="display:none">
-  <input id="premIn" maxlength="20" placeholder="Premium code" autocomplete="off" inputmode="numeric">
-  <div class="row"><button class="mbtn" id="premGo">REDEEM</button></div>
+<p class="err" id="accMsg"></p>
+<div id="admBox" style="display:none">
+  <h2 style="font-size:16px;margin-top:14px">Game visibility</h2>
+  <p class="muted" style="font-size:13px">Switch a game off to hide it from everyone. You can still see hidden games here.</p>
+  <div id="visNote" class="err"></div>
+  <div id="visList" style="max-height:340px;overflow:auto"></div>
+  <h2 style="font-size:16px;margin-top:18px">Admin tools</h2>
+<section class="mtab" id="admPremOv"><h2>🛠 Premium codes</h2>
+<p>Make a one-use code. Pick how much premium time it gives:</p>
+<div class="row" style="flex-wrap:wrap">
+<button class="mbtn" data-days="1">1 day</button><button class="mbtn" data-days="7">1 week</button><button class="mbtn" data-days="30">1 month</button><button class="mbtn" data-days="180">6 months</button><button class="mbtn" data-days="365">1 year</button>
 </div>
-<p class="err" id="premMsg"></p>
-<div class="row"><button class="mbtn ghost" id="premClose">Close</button></div>
+<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#39e6c3;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
+<p class="err" id="admErr"></p>
+<div id="admList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
+</section>
+
+<!-- leaderboard popup -->
+<section class="mtab" id="admFbOv"><h2>📬 Feedback inbox</h2>
+<p id="admFbNote" class="err"></p>
+<div id="admFbList" style="max-height:440px;overflow:auto"></div>
+</section>
+
+<section class="mtab" id="admAccOv"><h2>👥 Accounts &amp; blocks</h2>
+<p id="admAccNote" class="err"></p>
+<h2 style="font-size:16px;margin-top:6px">Accounts</h2>
+<div id="admAccList" style="max-height:260px;overflow:auto"></div>
+<div id="blockSection" style="display:none"><h2 style="font-size:16px;margin-top:14px">Blocked IP addresses</h2>
+<p class="muted" style="font-size:13px">Blocked visitors can't post scores, send feedback, or redeem codes.</p>
+<div class="row"><input id="blockIp" placeholder="IP address" style="flex:1"><button class="mbtn" id="blockBtn">Block</button></div>
+<div id="blockList"></div>
+</div></section>
+
+</div>
 </div></div>
 
 <div class="modal" id="lbOv"><div class="mbox wide">

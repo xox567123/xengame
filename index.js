@@ -9,7 +9,9 @@ const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
 const { createAccountStore, OWNER_NAME } = require('./accounts');
 const storage = require('./storage');
 // Stores are created at startup, after the saved data is loaded
-let store, premium, feedback, accounts;
+let store, premium, feedback, accounts, settings;
+// Games the owner has switched off. Stored in the settings store under 'hiddenGames'.
+const hiddenGames = () => (settings && settings.map.get('hiddenGames')) || [];
 
 const app = express();
 // Behind Render's proxy, use the visitor's real address (for blocking)
@@ -60,6 +62,9 @@ function limited(req) {
 
 
 app.get('/', (req, res) => res.send('XEN GAMES server is running.'));
+
+// Public: which games are switched off. The arcade hides them for everyone.
+app.get('/games/visibility', (req, res) => res.json({ hidden: hiddenGames() }));
 
 app.get('/scores/:game', (req, res) => {
   const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 10));
@@ -208,6 +213,14 @@ app.post('/admin', plainText, async (req, res) => {
       const sent = await sendEmail(r.item.email, mail.subject, mail.text);
       return res.json({ ok: true, emailed: sent.ok, emailError: sent.error || null });
     }
+    case 'setGameVisible': {
+      const game = String(b.game || '').slice(0, 40);
+      if (!game) return res.status(400).json({ ok: false, error: 'Pick a game.' });
+      const hidden = new Set(hiddenGames());
+      if (b.visible) hidden.delete(game); else hidden.add(game);
+      settings.put('hiddenGames', [...hidden]);
+      return res.json({ ok: true, hidden: [...hidden] });
+    }
     case 'listCodes': return res.json(premium.list());
     case 'createCode': { const r = premium.create(b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'deleteCode': { const r = premium.remove(b.code); return res.status(r.ok ? 200 : 400).json(r); }
@@ -223,6 +236,7 @@ async function start() {
   store = createStore(await storage.adapter('scores', process.env.SCORES_FILE || 'scores.json'));
   premium = createPremiumStore(await storage.adapter('premium', process.env.PREMIUM_FILE || 'premium.json'));
   feedback = createFeedbackStore(await storage.adapter('feedback', process.env.FEEDBACK_FILE || 'feedback.json'));
+  settings = await storage.adapter('settings', process.env.SETTINGS_FILE || 'settings.json');
   accounts = createAccountStore(
     await storage.adapter('accounts', process.env.ACCOUNTS_FILE || 'accounts.json'),
     await storage.adapter('sessions', process.env.SESSIONS_FILE || 'sessions.json'),

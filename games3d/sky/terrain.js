@@ -106,10 +106,22 @@ SKY.Terrain.prototype.build = function (scene) {
     const i = Math.round((pos.getX(k) + SKY.WORLD / 2) / C), j = Math.round((pos.getZ(k) + SKY.WORLD / 2) / C);
     const y = this.h[j * w + i];
     pos.setY(k, y);
-    if (y < 1.2) c.setRGB(0.80, 0.74, 0.52);          // sand
-    else if (y < 60) c.setRGB(0.28 + Math.random() * 0.04, 0.50 + Math.random() * 0.05, 0.22);   // grass
-    else if (y < 150) c.setRGB(0.42, 0.40, 0.38);     // rock
-    else c.setRGB(0.95, 0.96, 0.98);                  // snow
+    // Blend biomes instead of hard bands: slope decides rock, height decides sand, grass and snow
+    const at = (a, b) => this.h[Math.min(N, Math.max(0, b)) * w + Math.min(N, Math.max(0, a))];
+    const slope = Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1)) / (2 * C);
+    const cl = (v) => Math.min(1, Math.max(0, v));
+    const rockiness = cl((slope - 0.45) / 0.4) * (y > 1.5 ? 1 : 0);
+    const shore = cl((y - 0.6) / 3.2);                 // sand fades into grass near the water
+    const jitter = 0.97 + Math.random() * 0.06;
+    const grass = [0.28 * jitter, 0.50 * jitter, 0.22 * jitter];
+    const sand = [0.80, 0.74, 0.52];
+    const rock = [0.44 * jitter, 0.41 * jitter, 0.38 * jitter];
+    const snowAmt = cl((y - 130) / 25);
+    const mixc = (a, b, t) => a + (b - a) * t;
+    let r = mixc(sand[0], grass[0], shore), g2 = mixc(sand[1], grass[1], shore), b2 = mixc(sand[2], grass[2], shore);
+    r = mixc(r, rock[0], rockiness); g2 = mixc(g2, rock[1], rockiness); b2 = mixc(b2, rock[2], rockiness);
+    r = mixc(r, 0.95, snowAmt); g2 = mixc(g2, 0.96, snowAmt); b2 = mixc(b2, 0.98, snowAmt);
+    c.setRGB(r, g2, b2);
     if (y < 0) c.setRGB(0.22, 0.30, 0.28);
     col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
   }

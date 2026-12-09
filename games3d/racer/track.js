@@ -139,7 +139,18 @@ RACE.Track.prototype.query = function (x, z, hint) {
 // Builds the road, kerbs, dashes, walls, pads and start line into the scene.
 RACE.Track.prototype.build = function (scene) {
   const W = this.width, half = W / 2, n = this.n;
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.92 });
+  // Asphalt: dark grey with fine speckles, wrapped at the edges so the repeat has no seams
+  const ac = document.createElement('canvas'); ac.width = ac.height = 256;
+  const ag = ac.getContext('2d');
+  ag.fillStyle = '#8a8e95'; ag.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4000; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, s = 1 + Math.random() * 1.5, v = (Math.random() * 80) | 0;
+    ag.fillStyle = `rgba(${v},${v},${v},.3)`;
+    for (const dx of [0, -256, 256]) for (const dy of [0, -256, 256]) ag.fillRect(x + dx, y + dy, s, s);
+  }
+  const asphalt = new THREE.CanvasTexture(ac);
+  asphalt.wrapS = asphalt.wrapT = THREE.RepeatWrapping; asphalt.repeat.set(6, 6); asphalt.anisotropy = 8;
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x3b3e44, map: asphalt, roughness: 0.92 });
   const kerbMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const dashMat = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.6, emissive: 0x222222 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.5, metalness: 0.2 });

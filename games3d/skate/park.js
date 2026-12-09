@@ -125,7 +125,18 @@ SK.railProject = function (r, x, z) {
 SK.buildPark = function (scene) {
   const root = new THREE.Group();
   scene.add(root);
-  const concrete = new THREE.MeshStandardMaterial({ color: 0xa9adb2, roughness: 0.95 });
+  // Speckled concrete. Speckles also draw wrapped at the edges so the repeat has no seams.
+  const cc = document.createElement('canvas'); cc.width = cc.height = 256;
+  const cg = cc.getContext('2d');
+  cg.fillStyle = '#c4c8cc'; cg.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, s = 1 + Math.random() * 2, v = (Math.random() * 60) | 0;
+    cg.fillStyle = `rgba(${v},${v},${v},.22)`;
+    for (const dx of [0, -256, 256]) for (const dy of [0, -256, 256]) cg.fillRect(x + dx, y + dy, s, s);
+  }
+  const ctex = new THREE.CanvasTexture(cc);
+  ctex.wrapS = ctex.wrapT = THREE.RepeatWrapping; ctex.repeat.set(2, 2); ctex.anisotropy = 8;
+  const concrete = new THREE.MeshStandardMaterial({ color: 0xa9adb2, map: ctex, roughness: 0.95 });
   const painted = new THREE.MeshStandardMaterial({ color: 0x8c949c, roughness: 0.9 });
   const metal = new THREE.MeshStandardMaterial({ color: 0xc9d1da, metalness: 0.7, roughness: 0.3 });
   const red = new THREE.MeshStandardMaterial({ color: 0xd9472b, roughness: 0.7 });

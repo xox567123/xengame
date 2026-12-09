@@ -514,6 +514,10 @@ reg({id:'retrobowlcollege',name:'Retro Bowl College',genre:'Football Manager',em
  desc:'Coach a college football team through a retro season. Call plays, make the roster decisions, and win the title.',
  thumb(g){g.fillStyle='#2f7a3a';g.fillRect(0,0,900,560);g.strokeStyle='#fff';g.lineWidth=6;for(let i=0;i<=10;i++){g.beginPath();g.moveTo(90+i*72,60);g.lineTo(90+i*72,500);g.stroke()}g.fillStyle='#fff';g.font='900 56px system-ui';g.textAlign='center';g.fillText('RETRO BOWL COLLEGE',450,290)}});
 
+reg({id:'monkeymart',name:'Monkey Mart',genre:'Management Sim',emoji:'🐵',tag:'arcade',bg:'#2a1d12',iframe:'mm.html',badge:'NEW',
+ desc:'Monkey Mart, playable right here in the arcade.',
+ thumb(g){g.fillStyle='#2a1d12';g.fillRect(0,0,900,560);g.fillStyle='#e0a040';g.fillRect(120,300,660,40);g.fillStyle='#8a5a2b';g.fillRect(150,200,120,100);g.fillRect(390,200,120,100);g.fillRect(630,200,120,100);g.fillStyle='#fff';g.font='900 60px system-ui';g.textAlign='center';g.fillText('MONKEY MART',450,130)}});
+
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
  desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',
  thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});

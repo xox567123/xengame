@@ -74,7 +74,10 @@ const api={W,H,beep,noise,keys,
  getScore(){return score},
  over(title,msg,hint){running=false;sendRun();$('ovlTitle').textContent=title||'GAME OVER';$('ovlMsg').textContent=msg||('Score '+score);$('ovlHint').textContent=hint||'';$('ovlBtn').textContent='PLAY AGAIN';$('ovl').style.display='flex'}
 };
-function openGame(o){if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}track('game:'+o.id);runSent=false;frameGame=o.iframe?o:null;if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
+function openGame(o){
+  // Everyone needs an account before playing anything
+  if(!signedInAs()){openAccount();$('accMsg').textContent='Make an account or sign in to play. It only takes a moment.';return}
+  if(PREMIUM_IDS.includes(o.id)&&!isPremium()){openRedeem(o.name);return}track('game:'+o.id);runSent=false;frameGame=o.iframe?o:null;if(ctrl&&ctrl.destroy)ctrl.destroy();$('domLayer').style.display='none';$('domLayer').innerHTML='';cur=o;ctrl=null;best=getBest(o.id);score=0;
  $('pName').textContent=o.name;$('pGen').textContent=o.genre;$('pScore').textContent=0;$('pBest').textContent=best;
  $('player').style.display='flex';
  const fw=$('frameWrap');

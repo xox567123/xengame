@@ -1,0 +1,373 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Army Squads</title>
+<style>
+html,body{margin:0;height:100%;background:#14190f;overflow:hidden;font-family:system-ui,sans-serif;color:#eee;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,5,.72)}
+.hide{display:none!important}
+.card{background:#162016;border:2px solid #3a5a2a;border-radius:14px;padding:22px 26px;min-width:280px;max-width:90vw;box-shadow:0 10px 40px #000a}
+h1{margin:0 0 14px;font-size:26px;color:#c9e86a;letter-spacing:1px;text-align:center}
+button{display:block;width:100%;margin:8px 0;padding:11px;border-radius:9px;border:1px solid #4d7a33;background:#23391c;color:#eaf5d8;font:700 15px system-ui;cursor:pointer}
+button:hover{background:#2f4d25}
+button.sec{background:#1d2a2a;border-color:#2e5a5a}
+button.mini{display:inline-block;width:auto;margin:0;padding:6px 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:15px}
+input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #4d7a33;background:#0f160f;color:#eee;font:15px system-ui;margin:8px 0}
+.note{font-size:13px;opacity:.8;margin:8px 0;text-align:center}
+.big{font-size:18px;margin:10px 0;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ov" id="menu"><div class="card">
+  <h1>ARMY SQUADS</h1>
+  <button id="bPlay">Battle</button>
+  <button class="sec" id="bTroops">Choose troops</button>
+  <button class="sec" id="bMulti">Multiplayer</button>
+  <div class="note">Click a squad to select it, drag a box to select several, right-click the ground to move them. Keys 1 to 7 pick a squad.</div>
+</div></div>
+
+<div class="ov hide" id="troops"><div class="card">
+  <h1>YOUR SQUADS</h1>
+  <div id="troopList"></div>
+  <div class="note">Rifle is balanced, Heavy hits hard but is slow, Scout is fast and fragile.</div>
+  <button id="tBack">Back</button>
+</div></div>
+
+<div class="ov hide" id="multi"><div class="card">
+  <h1>MULTIPLAYER</h1>
+  <input id="room" placeholder="Room code" maxlength="8">
+  <button id="mHost">Host a room</button>
+  <button class="sec" id="mJoin">Join a room</button>
+  <div class="note" id="mNote">Online battles are not ready yet. Single battles work now.</div>
+  <button class="sec" id="mBack">Back</button>
+</div></div>
+
+<div class="ov hide" id="over"><div class="card">
+  <h1 id="overT">BATTLE WON</h1>
+  <div class="big" id="overS"></div>
+  <button id="bNext">Next battle</button>
+  <button class="sec" id="bMenu">Main menu</button>
+</div></div>
+
+<script>
+(function(){
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=1200,H=700;            // world size in game units
+const SQUAD=24, SQUADS=7;
+const TYPES={
+  rifle:{name:'Rifle', hp:40,dmg:7, range:120,rate:.55,speed:62,r:6},
+  heavy:{name:'Heavy', hp:85,dmg:11,range:95, rate:.9, speed:44,r:7.5},
+  scout:{name:'Scout', hp:26,dmg:4, range:150,rate:.35,speed:95,r:5}
+};
+const TYPE_KEYS=Object.keys(TYPES);
+let scale=1,ox=0,oy=0;
+function fit(){
+  const dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(innerWidth*dpr); cv.height=Math.round(innerHeight*dpr);
+  scale=Math.min(cv.width/W,cv.height/H); ox=(cv.width-W*scale)/2; oy=(cv.height-H*scale)/2;
+}
+addEventListener('resize',fit); fit();
+
+/* ---- saved troop choices ---- */
+let troops=[];
+try{troops=JSON.parse(localStorage.getItem('army_troops')||'null')}catch(e){}
+if(!Array.isArray(troops)||troops.length!==SQUADS) troops=Array.from({length:SQUADS},(_,i)=>TYPE_KEYS[i%3]);
+function saveTroops(){try{localStorage.setItem('army_troops',JSON.stringify(troops))}catch(e){}}
+
+/* ---- ground painted once ---- */
+const BUF=document.createElement('canvas'); BUF.width=W; BUF.height=H;
+(function paint(){
+  const b=BUF.getContext('2d');
+  const grd=b.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#567f3a'); grd.addColorStop(1,'#41672b');
+  b.fillStyle=grd; b.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){
+    const x=Math.random()*W,y=Math.random()*H,r=20+Math.random()*60;
+    const rg=b.createRadialGradient(x,y,0,x,y,r);
+    rg.addColorStop(0,Math.random()<.5?'rgba(30,60,20,.25)':'rgba(140,180,80,.2)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    b.fillStyle=rg; b.fillRect(x-r,y-r,r*2,r*2);
+  }
+  for(let i=0;i<2400;i++){
+    const x=Math.random()*W,y=Math.random()*H;
+    b.strokeStyle=Math.random()<.5?'rgba(20,45,15,.5)':'rgba(160,200,100,.35)';
+    b.beginPath(); b.moveTo(x,y); b.lineTo(x+(Math.random()-.5)*4,y-3-Math.random()*4); b.stroke();
+  }
+  b.strokeStyle='#8a7550'; b.lineWidth=70; b.globalAlpha=.5;
+  b.beginPath(); b.moveTo(0,H*.5); b.bezierCurveTo(W*.3,H*.42,W*.6,H*.6,W,H*.5); b.stroke(); b.globalAlpha=1;
+  for(let i=0;i<45;i++){
+    const x=Math.random()*W,y=Math.random()*H,r=6+Math.random()*12;
+    b.fillStyle='rgba(0,0,0,.28)'; b.beginPath(); b.ellipse(x+3,y+5,r,r*.7,0,0,7); b.fill();
+    b.fillStyle='#8c8a84'; b.beginPath(); b.ellipse(x,y,r,r*.7,0,0,7); b.fill();
+    b.fillStyle='rgba(255,255,255,.25)'; b.beginPath(); b.ellipse(x-r*.3,y-r*.3,r*.4,r*.25,0,0,7); b.fill();
+  }
+})();
+
+/* ---- state ---- */
+let S=null, playing=false, score=0, wave=1, kills=0;
+function makeSquad(side,type,x,y,slot){
+  const sq={side,type,x,y,tx:null,ty:null,slot:slot||0,engaged:false,soldiers:[]};
+  for(let i=0;i<SQUAD;i++){
+    const a=Math.random()*6.28,r=Math.sqrt(Math.random())*28;
+    sq.soldiers.push({ox:Math.cos(a)*r,oy:Math.sin(a)*r,x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,
+      hp:TYPES[type].hp,cd:Math.random()*.5,face:side?Math.PI:0});
+  }
+  return sq;
+}
+function newBattle(){
+  const enemies=Math.min(10,2+wave);
+  S={units:[],fx:[],decals:[],sel:new Set(),drag:null,over:false};
+  for(let i=0;i<SQUADS;i++) S.units.push(makeSquad(0,troops[i],130+(i%2)*36,110+i*(H-220)/(SQUADS-1),i+1));
+  for(let i=0;i<enemies;i++){
+    const t=TYPE_KEYS[Math.floor(Math.random()*3)];
+    S.units.push(makeSquad(1,t,W-130-(i%2)*36,110+i*(H-220)/Math.max(1,enemies-1)));
+  }
+  playing=true;
+}
+function report(){ try{parent.postMessage({xenScore:score},'*')}catch(e){} }
+window.xenScoreNow=()=>score;
+window.addEventListener('message',e=>{if(e.data&&e.data.xenQuit)report()});
+
+function nearest(u,list){
+  let best=null,bd=1e9;
+  for(const v of list){const d=Math.hypot(v.x-u.x,v.y-u.y);if(d<bd){bd=d;best=v}}
+  return best;
+}
+
+/* ---- simulation ---- */
+function update(dt){
+  // squads: ordered squads march to their point; idle squads advance on the nearest enemy until they engage
+  for(const u of S.units){
+    const foes=S.units.filter(v=>v.side!==u.side);
+    let gx=null,gy=null,stop=6;
+    if(u.side===0&&u.tx!=null){gx=u.tx;gy=u.ty}
+    else if(!u.engaged){const f=nearest(u,foes);if(f){gx=f.x;gy=f.y;stop=70}}
+    if(gx!=null){
+      const dx=gx-u.x,dy=gy-u.y,d=Math.hypot(dx,dy);
+      const sp=TYPES[u.type].speed*(u.side===0&&u.tx!=null?1:.6);
+      if(d>stop){const m=Math.min(d-stop,sp*dt);u.x+=dx/d*m;u.y+=dy/d*m}
+      else if(u.side===0&&u.tx!=null){u.tx=u.ty=null}
+    }
+  }
+  // soldiers keep their place in the squad
+  for(const u of S.units){
+    const sp=TYPES[u.type].speed*1.35;
+    for(const s of u.soldiers){
+      const dx=u.x+s.ox-s.x,dy=u.y+s.oy-s.y,d=Math.hypot(dx,dy);
+      if(d>.5){const m=Math.min(d,sp*dt);s.x+=dx/d*m;s.y+=dy/d*m;s.face=Math.atan2(dy,dx)}
+    }
+  }
+  // combat
+  const alive=[[],[]];
+  for(const u of S.units){u.engaged=false;for(const s of u.soldiers)alive[u.side].push({s,u})}
+  for(const side of [0,1]){
+    for(const {s,u} of alive[side]){
+      if(s.hp<=0)continue;
+      const T=TYPES[u.type];
+      s.cd-=dt;
+      let best=null,bd=T.range;
+      for(const e of alive[1-side]){
+        if(e.s.hp<=0)continue;
+        const d=Math.hypot(e.s.x-s.x,e.s.y-s.y);
+        if(d<bd){bd=d;best=e}
+      }
+      if(!best)continue;
+      u.engaged=true;
+      s.face=Math.atan2(best.s.y-s.y,best.s.x-s.x);
+      if(s.cd<=0){
+        s.cd=T.rate*(.85+Math.random()*.3);
+        best.s.hp-=T.dmg*(.8+Math.random()*.4);
+        S.fx.push({x1:s.x,y1:s.y,x2:best.s.x,y2:best.s.y,t:.07});
+        if(best.s.hp<=0){
+          best.s.hp=-1;
+          S.decals.push({x:best.s.x,y:best.s.y,r:Math.random()*3});
+          if(S.decals.length>400)S.decals.shift();
+          if(side===0){kills++;score+=10}
+        }
+      }
+    }
+  }
+  // remove the fallen
+  for(const u of S.units)u.soldiers=u.soldiers.filter(s=>s.hp>0);
+  for(const u of S.units)if(u.side===0&&u.soldiers.length===0)S.sel.delete(u);
+  S.units=S.units.filter(u=>u.soldiers.length>0);
+  for(const f of S.fx)f.t-=dt;
+  S.fx=S.fx.filter(f=>f.t>0);
+
+  const playerLeft=S.units.some(u=>u.side===0), enemyLeft=S.units.some(u=>u.side===1);
+  if(!enemyLeft)endBattle(true);
+  else if(!playerLeft)endBattle(false);
+}
+
+function endBattle(won){
+  if(S.over)return;
+  S.over=true; playing=false;
+  if(won)score+=100+wave*50;
+  report();
+  document.getElementById('overT').textContent=won?'BATTLE WON':'DEFEAT';
+  document.getElementById('overS').textContent='Score '+score+'  ·  Kills '+kills;
+  document.getElementById('bNext').style.display=won?'block':'none';
+  document.getElementById('over').classList.remove('hide');
+}
+
+/* ---- drawing ---- */
+function drawSoldier(s,side,type){
+  const r=TYPES[type].r;
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(s.x+2,s.y+3,r+1,r*.6,0,0,7);g.fill();
+  g.strokeStyle='#2b2b2b';g.lineWidth=2.5;g.beginPath();g.moveTo(s.x,s.y);
+  g.lineTo(s.x+Math.cos(s.face)*(r+5),s.y+Math.sin(s.face)*(r+5));g.stroke();
+  g.fillStyle=side?'#c93c37':'#3b78d6';g.beginPath();g.arc(s.x,s.y,r,0,7);g.fill();
+  g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=1;g.stroke();
+  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(s.x-1.5,s.y-1.5,r*.35,0,7);g.fill();
+}
+function draw(){
+  g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='#14190f';g.fillRect(0,0,cv.width,cv.height);
+  g.setTransform(scale,0,0,scale,ox,oy);
+  g.drawImage(BUF,0,0);
+  if(!S)return;
+  for(const d of S.decals){g.fillStyle='rgba(120,12,12,.55)';g.beginPath();g.arc(d.x,d.y,2+d.r,0,7);g.fill()}
+  for(const u of S.units)if(u.side===0&&u.tx!=null){
+    g.strokeStyle='rgba(120,220,255,.85)';g.lineWidth=1.5;g.setLineDash([6,5]);
+    g.beginPath();g.moveTo(u.x,u.y);g.lineTo(u.tx,u.ty);g.stroke();g.setLineDash([]);
+    g.beginPath();g.arc(u.tx,u.ty,8,0,7);g.stroke();
+  }
+  const list=[];
+  for(const u of S.units)for(const s of u.soldiers)list.push({s,u});
+  list.sort((a,b)=>a.s.y-b.s.y);
+  for(const {s,u} of list)drawSoldier(s,u.side,u.type);
+  for(const f of S.fx){
+    g.strokeStyle='rgba(255,240,160,.85)';g.lineWidth=1.2;
+    g.beginPath();g.moveTo(f.x1,f.y1);g.lineTo(f.x2,f.y2);g.stroke();
+  }
+  for(const u of S.units){
+    const sel=u.side===0&&S.sel.has(u);
+    if(sel){g.strokeStyle='#8cf06a';g.lineWidth=2;g.beginPath();g.arc(u.x,u.y,38,0,7);g.stroke()}
+    const n=u.soldiers.length;
+    const label=(u.side?'Enemy ':'#'+u.slot+' ')+TYPES[u.type].name;
+    g.font='bold 12px system-ui';
+    const text=label+'  '+n+'/'+SQUAD, bw=g.measureText(text).width+18;
+    g.fillStyle=u.side?'rgba(130,20,20,.88)':'rgba(20,60,130,.88)';
+    g.fillRect(u.x-bw/2,u.y-60,bw,20);
+    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(text,u.x,u.y-50);
+    g.fillStyle='rgba(0,0,0,.5)';g.fillRect(u.x-26,u.y+30,52,5);
+    g.fillStyle=u.side?'#d9463f':'#6ec6ff';g.fillRect(u.x-26,u.y+30,52*n/SQUAD,5);
+  }
+  if(S.drag){
+    const d=S.drag;
+    g.strokeStyle='rgba(140,240,110,.9)';g.lineWidth=1.5;g.setLineDash([5,4]);
+    g.strokeRect(Math.min(d.x0,d.x1),Math.min(d.y0,d.y1),Math.abs(d.x1-d.x0),Math.abs(d.y1-d.y0));
+    g.setLineDash([]);
+  }
+  // HUD in screen space
+  g.setTransform(1,0,0,1,0,0);
+  g.textAlign='left';g.textBaseline='top';g.font='bold 15px system-ui';g.fillStyle='rgba(0,0,0,.55)';
+  g.fillRect(10,10,560,30);g.fillStyle='#eef7d8';
+  const enemies=S.units.filter(u=>u.side===1).length, mine=S.units.filter(u=>u.side===0).length;
+  g.fillText('Wave '+wave+'   Score '+score+'   Kills '+kills+'   Your squads '+mine+'   Enemy squads '+enemies,18,17);
+  g.font='13px system-ui';g.fillStyle='rgba(0,0,0,.5)';
+  g.fillRect(10,cv.height-34,640,24);g.fillStyle='#dfe9c4';
+  g.fillText('Click or drag to select · Right-click ground to move · 1-7 pick a squad · Esc clears selection',18,cv.height-28);
+}
+
+/* ---- input ---- */
+function toWorld(e){
+  const r=cv.getBoundingClientRect(),dpr=cv.width/r.width;
+  const px=(e.clientX-r.left)*dpr,py=(e.clientY-r.top)*dpr;
+  return {x:(px-ox)/scale,y:(py-oy)/scale};
+}
+function ordered(){return S.units.filter(u=>u.side===0&&S.sel.has(u))}
+function orderMove(p){
+  const list=ordered();
+  list.forEach((u,i)=>{
+    const off=(i-(list.length-1)/2)*44;
+    u.tx=Math.max(20,Math.min(W-20,p.x+off));u.ty=Math.max(20,Math.min(H-20,p.y));
+  });
+}
+let down=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  if(!S||S.over)return;
+  const p=toWorld(e);
+  if(e.button===2){orderMove(p);return}
+  down={x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,shift:e.shiftKey};
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!down||!S)return;
+  const p=toWorld(e);
+  if(Math.hypot(e.clientX-down.sx,e.clientY-down.sy)>6)S.drag={x0:down.x,y0:down.y,x1:p.x,y1:p.y};
+});
+cv.addEventListener('pointerup',e=>{
+  if(!down||!S){down=null;return}
+  const p=toWorld(e);
+  if(S.drag){
+    const d=S.drag,x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
+    if(!down.shift)S.sel.clear();
+    for(const u of S.units)if(u.side===0&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1)S.sel.add(u);
+  }else{
+    let hit=null,bd=46;
+    for(const u of S.units){if(u.side!==0)continue;const d=Math.hypot(u.x-p.x,u.y-p.y);if(d<bd){bd=d;hit=u}}
+    if(hit){
+      if(down.shift){S.sel.has(hit)?S.sel.delete(hit):S.sel.add(hit)}
+      else{S.sel.clear();S.sel.add(hit)}
+    }else if(S.sel.size&&!down.shift){
+      orderMove(p);
+    }else if(!down.shift){
+      S.sel.clear();
+    }
+  }
+  S.drag=null;down=null;
+});
+addEventListener('keydown',e=>{
+  if(!S)return;
+  if(e.key==='Escape'){S.sel.clear();return}
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=SQUADS){
+    const u=S.units.find(v=>v.side===0&&v.slot===n);
+    if(!u)return;
+    if(e.shiftKey){S.sel.has(u)?S.sel.delete(u):S.sel.add(u)}
+    else{S.sel.clear();S.sel.add(u)}
+  }
+});
+
+/* ---- menus ---- */
+const $=id=>document.getElementById(id);
+function show(id,on){$(id).classList.toggle('hide',!on)}
+function renderTroops(){
+  const box=$('troopList');box.innerHTML='';
+  troops.forEach((t,i)=>{
+    const row=document.createElement('div');row.className='row';
+    const lab=document.createElement('span');lab.textContent='Squad '+(i+1);
+    const b=document.createElement('button');b.className='mini';b.textContent=TYPES[t].name;
+    b.onclick=()=>{troops[i]=TYPE_KEYS[(TYPE_KEYS.indexOf(troops[i])+1)%TYPE_KEYS.length];saveTroops();renderTroops()};
+    row.append(lab,b);box.appendChild(row);
+  });
+}
+$('bPlay').onclick=()=>{score=0;wave=1;kills=0;show('menu',false);newBattle()};
+$('bTroops').onclick=()=>{renderTroops();show('menu',false);show('troops',true)};
+$('tBack').onclick=()=>{show('troops',false);show('menu',true)};
+$('bMulti').onclick=()=>{show('menu',false);show('multi',true)};
+$('mBack').onclick=()=>{show('multi',false);show('menu',true)};
+$('mHost').onclick=()=>{$('mNote').textContent='Hosting online battles is coming soon.'};
+$('mJoin').onclick=()=>{$('mNote').textContent='Joining online battles is coming soon.'};
+$('bNext').onclick=()=>{wave++;show('over',false);newBattle()};
+$('bMenu').onclick=()=>{show('over',false);S=null;playing=false;show('menu',true)};
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing&&S&&!S.over)update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

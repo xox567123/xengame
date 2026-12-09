@@ -3020,6 +3020,10 @@ reg({id:'stickman',name:'Stickman Wars',genre:'Stickman Survival',emoji:'🥷',t
 reg({id:'wordle',name:'Wordle',genre:'Word Puzzle',emoji:'🔤',tag:'puzzle',bg:'#121213',iframe:'wordle.html',badge:'NEW',
  desc:'Guess the hidden five-letter word in six tries. Green, yellow and grey tiles show how close you are.'});
 
+/* ---- ARMY SQUADS: 2D squad battles (separate page) ---- */
+reg({id:'army',name:'Army Squads',genre:'2D Squad Tactics',emoji:'🪖',tag:'strategy',bg:'#14190f',iframe:'army.html',badge:'NEW',
+ desc:'Command seven squads of soldiers across a 2D battlefield. Pick your troops, select squads, and win the battle.'});
+
 /* ---- 27. LANE HOP: Frogger-style crossing ---- */
 reg({id:'lanehop',name:'Lane Hop',genre:'Crossing',emoji:'🐸',tag:'arcade',bg:'#0a1a12',
  desc:'Hop across the river on logs and dodge the traffic. Every crossing makes it faster.',

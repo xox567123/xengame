@@ -500,12 +500,21 @@ function drawSky(){
   ctx.lineTo(W,GY);ctx.fill();
 }
 function drawGround(){
-  ctx.fillStyle='#6b4f2a';ctx.fillRect(0,GY,W,H-GY);
-  ctx.fillStyle='#4d371c';
-  for(let i=0;i<60;i++)ctx.fillRect((i*137)%W,GY+12+((i*53)%Math.max(20,H-GY-20)),6,3);
-  ctx.fillStyle='#3fa63f';ctx.fillRect(0,GY,W,8);
+  // dirt gets darker with depth
+  const dg=ctx.createLinearGradient(0,GY,0,H);dg.addColorStop(0,'#7d5c33');dg.addColorStop(1,'#4a3419');
+  ctx.fillStyle=dg;ctx.fillRect(0,GY,W,H-GY);
+  // soft shadow just under the grass line
+  const sh=ctx.createLinearGradient(0,GY+8,0,GY+30);sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh;ctx.fillRect(0,GY+8,W,22);
+  // pebbles and dirt specks, placed by formula so they stay still between frames
+  for(let i=0;i<90;i++){const px=(i*137)%W,py=GY+14+((i*53)%Math.max(20,H-GY-24)),r=2+(i%3);
+    ctx.fillStyle=i%2?'rgba(40,28,14,.6)':'rgba(150,120,80,.35)';ctx.beginPath();ctx.ellipse(px,py,r*1.6,r,0,0,TAU);ctx.fill()}
+  // grass band: a bright top edge over a deeper green
+  const gg=ctx.createLinearGradient(0,GY-4,0,GY+10);gg.addColorStop(0,'#5fcf5f');gg.addColorStop(1,'#2f8a2f');
+  ctx.fillStyle=gg;ctx.fillRect(0,GY,W,8);
+  // grass tufts along the edge
   ctx.fillStyle='#2f8a2f';
-  for(let x=0;x<W;x+=14)ctx.fillRect(x,GY-4+Math.sin(x)*2,3,6);
+  for(let x=0;x<W;x+=14){const h=6+((x*7)%5);ctx.beginPath();ctx.moveTo(x,GY);ctx.lineTo(x+2,GY-h);ctx.lineTo(x+4,GY);ctx.fill()}
 }
 function pt(x,y,a,len,f){return[x+Math.sin(a)*len*f,y+Math.cos(a)*len]}
 function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}

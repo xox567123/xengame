@@ -518,7 +518,7 @@ reg({id:'monkeymart',name:'Monkey Mart',genre:'Management Sim',emoji:'🐵',tag:
  desc:'Monkey Mart, playable right here in the arcade.',
  thumb(g){g.fillStyle='#2a1d12';g.fillRect(0,0,900,560);g.fillStyle='#e0a040';g.fillRect(120,300,660,40);g.fillStyle='#8a5a2b';g.fillRect(150,200,120,100);g.fillRect(390,200,120,100);g.fillRect(630,200,120,100);g.fillStyle='#fff';g.font='900 60px system-ui';g.textAlign='center';g.fillText('MONKEY MART',450,130)}});
 
-reg({id:'drifthunters',name:'Drift Hunters',genre:'3D Driving',emoji:'🏎️',tag:'arcade',bg:'#1a1a2e',iframe:'drift-hunters.html',badge:'NEW',
+reg({id:'drifthunters',name:'Drift Hunters',genre:'3D Driving',emoji:'🏎️',tag:'arcade',bg:'#1a1a2e',iframe:'https://xox567123.github.io/Drift-Hunters1/',badge:'NEW',
  desc:'Drift through the streets in a 3D car game, playable right here in the arcade.',
  thumb(g){g.fillStyle='#1a1a2e';g.fillRect(0,0,900,560);g.fillStyle='#333a55';g.fillRect(0,360,900,200);g.fillStyle='#ffcc33';g.fillRect(360,300,180,50);g.fillStyle='#fff';g.font='900 60px system-ui';g.textAlign='center';g.fillText('DRIFT HUNTERS',450,180)}});
 

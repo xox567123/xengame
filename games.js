@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','heistnight','skypatrol','dungeon','tanksiege','skatepark'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','skypatrol','skatepark'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -492,22 +492,10 @@ reg({id:'pitracer',name:'Pit Stop Racer',genre:'3D Racing',emoji:'🏁',tag:'arc
  desc:'Three laps of arcade racing on three circuits. Drift the corners, use nitro, and pull into the pit box to repair damage.',
  thumb(g){g.fillStyle='#1b1f2a';g.fillRect(0,0,900,560);g.strokeStyle='#ffffff';g.lineWidth=22;g.beginPath();g.ellipse(450,290,300,190,0,0,TAU);g.stroke();g.strokeStyle='#ff7a1a';g.lineWidth=4;g.stroke();g.fillStyle='#ffd23a';g.fillRect(560,250,46,26);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('PIT STOP RACER',450,520)}});
 
-reg({id:'heistnight',name:'Heist Night',genre:'3D Stealth',emoji:'🕶️',tag:'arcade',bg:'#070a12',iframe:'games3d/heist/index.html',badge:'3D',
- desc:'Rob a building at night without being seen. Dodge guards and dogs, cut lasers, pick locks and crack the vault.',
- thumb(g){g.fillStyle='#070a12';g.fillRect(0,0,900,560);g.fillStyle='#2a3140';for(let i=0;i<5;i++)for(let j=0;j<4;j++)g.fillRect(90+i*150,60+j*115,110,85);g.fillStyle='#ff3b3b';g.fillRect(420,250,160,4);g.fillStyle='#39e6c3';g.beginPath();g.moveTo(300,220);g.lineTo(480,140);g.lineTo(480,300);g.closePath();g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('HEIST NIGHT',450,520)}});
-
 reg({id:'skypatrol',name:'Sky Patrol',genre:'3D Dogfight',emoji:'✈️',tag:'arcade',bg:'#9fd3f2',iframe:'games3d/sky/index.html',badge:'3D',
  desc:'Fly a jet over an archipelago at war. Dogfight enemy jets, lock missiles, bomb-proof the cities, and fly the ring course.',
  thumb(g){g.fillStyle='#9fd3f2';g.fillRect(0,0,900,560);g.fillStyle='#1d5f9a';g.fillRect(0,330,900,230);g.fillStyle='#4f8a3d';g.beginPath();g.ellipse(300,330,220,70,0,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('SKY PATROL',450,250);g.fillStyle='#3c7fd1';g.beginPath();g.moveTo(620,200);g.lineTo(720,220);g.lineTo(620,240);g.lineTo(600,220);g.closePath();g.fill()}});
 
-reg({id:'dungeon',name:'Dungeon Descent',genre:'3D Roguelike',emoji:'🗡️',tag:'arcade',bg:'#050608',iframe:'games3d/dungeon/index.html',badge:'3D',
- desc:'First-person dungeon crawl. Explore fog-filled floors, fight monsters, loot gear and cast spells. Death is permanent: go as deep as you can.',
- thumb(g){g.fillStyle='#050608';g.fillRect(0,0,900,560);g.fillStyle='#2a2622';for(let i=0;i<6;i++)for(let j=0;j<4;j++){if((i+j)%3!==1)g.fillRect(60+i*140,50+j*120,120,100);}g.fillStyle='#ff8a2a';g.beginPath();g.arc(450,300,70,0,TAU);g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.fillStyle='#ffb13b';g.fillRect(430,290,40,20);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('DUNGEON DESCENT',450,130);g.textAlign='start';}
-});
-reg({id:'tanksiege',name:'Tank Siege',genre:'3D Tank Campaign',emoji:'🪖',tag:'arcade',bg:'#2a3a20',iframe:'games3d/tanks/index.html',badge:'3D',
- desc:'Command a battle tank through six missions. Level enemy cities, silence artillery, and break the warlord\u2019s column. Aim with the mouse and use armour-piercing or smoke rounds.',
- thumb(g){g.fillStyle='#bcd6e8';g.fillRect(0,0,900,300);g.fillStyle='#5b7f3e';g.fillRect(0,300,900,260);g.fillStyle='#e8dcc0';for(let i=0;i<5;i++)g.fillRect(90+i*150,200,90,100);g.fillStyle='#ff8a4d';g.beginPath();g.arc(450,420,28,0,TAU);g.fill();g.fillStyle='#5c7a3a';g.fillRect(380,400,140,50);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('TANK SIEGE',450,130);g.textAlign='start';}
-});
 reg({id:'skatepark',name:'Skate Park',genre:'3D Skateboarding',emoji:'🛹',tag:'arcade',bg:'#bcd9ef',iframe:'games3d/skate/index.html',badge:'3D',
  desc:'Skateboard a 3D park. Ollie, flip, spin and kickflip off ramps, grind the rails, manual the plaza, and chain clean landings for a combo. Ninety seconds on the clock.',
  thumb(g){g.fillStyle='#bcd9ef';g.fillRect(0,0,900,330);g.fillStyle='#a9adb2';g.fillRect(0,330,900,230);g.fillStyle='#2b6cc4';g.beginPath();g.moveTo(120,330);g.quadraticCurveTo(220,150,330,330);g.fill();g.fillStyle='#f4a02a';g.fillRect(430,300,200,16);g.fillStyle='#1b1b1b';g.fillRect(430,316,200,4);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('SKATE PARK',450,130);g.textAlign='start';}
@@ -517,30 +505,6 @@ reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',
  thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});
 
 /* ---- 17. RACING: Night Circuit ---- */
-reg({id:'racing',name:'Night Circuit',genre:'Racing',emoji:'🏎️',tag:'racing',bg:'#0a0e16',
- desc:'A floodlit oval time-attack. Bank the corners and bang out as many laps as you can in 60s.',hint:'↑ accelerate, ↓ brake/reverse, ← → steer. Stay on the tarmac — grass is slow!',
- thumb(g){g.fillStyle='#0a0e16';g.fillRect(0,0,900,560);g.fillStyle='#16221a';g.beginPath();g.ellipse(450,280,380,220,0,0,TAU);g.fill();g.fillStyle='#262b33';g.beginPath();g.ellipse(450,280,380,220,0,0,TAU);g.ellipse(450,280,200,95,0,0,TAU);g.fill('evenodd');g.strokeStyle='#39e6c3';g.setLineDash([20,20]);g.lineWidth=3;g.beginPath();g.ellipse(450,280,290,157,0,0,TAU);g.stroke();g.setLineDash([]);g.fillStyle='#ff4d6d';g.save();g.translate(450,437);g.fillRect(-14,-9,28,18);g.restore()},
- make(api){const cx=W/2,cy=H/2,ORX=380,ORY=220,IRX=200,IRY=95;
-  let car,t,laps,nextCp,best,lapStart;const cps=[[cx+290,cy],[cx,cy+157],[cx-290,cy],[cx,cy-157]];
-  function onTrack(x,y){const o=((x-cx)/ORX)**2+((y-cy)/ORY)**2,ii=((x-cx)/IRX)**2+((y-cy)/IRY)**2;return o<=1&&ii>=1}
-  function reset(){car={x:cx,y:cy+(ORY+IRY)/2,a:0,sp:0};t=60;laps=0;nextCp=0;best=0;lapStart=0;api.setScore(0)}
-  this.start=reset;
-  this.update=dt=>{t-=dt;if(t<=0){api.over("CHEQUERED FLAG",'Laps '+laps,'Score '+api.getScore());return}
-   const acc=(keys.ArrowUp||keys.KeyW)?240:0,brake=(keys.ArrowDown||keys.KeyS)?-180:0;car.sp+=(acc+brake)*dt;
-   const grip=onTrack(car.x,car.y)?1:.35;car.sp*=Math.exp(-(grip>.5?1.1:5)*dt);car.sp=clamp(car.sp,-120,340*grip);
-   const steer=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);car.a+=steer*2.4*dt*clamp(car.sp/120,-1,1);
-   car.x+=Math.cos(car.a)*car.sp*dt;car.y+=Math.sin(car.a)*car.sp*dt;
-   const cp=cps[nextCp];if(Math.hypot(car.x-cp[0],car.y-cp[1])<80){nextCp++;beep(700,.05,'sine',.04,1000);if(nextCp>=4){nextCp=0;laps++;api.setScore(laps*1000+Math.round(car.sp));const lt=60-t-lapStart;lapStart=60-t;if(!best||lt<best)best=lt;beep(1000,.15,'sine',.05,1500)}}};
-  this.render=g=>{g.fillStyle='#10180f';g.fillRect(0,0,W,H);
-   g.fillStyle='#262b33';g.beginPath();g.ellipse(cx,cy,ORX,ORY,0,0,TAU);g.ellipse(cx,cy,IRX,IRY,0,0,TAU);g.fill('evenodd');
-   g.strokeStyle='#3a414c';g.lineWidth=4;g.beginPath();g.ellipse(cx,cy,ORX,ORY,0,0,TAU);g.stroke();g.beginPath();g.ellipse(cx,cy,IRX,IRY,0,0,TAU);g.stroke();
-   g.strokeStyle='#ffffff30';g.setLineDash([18,22]);g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,(ORX+IRX)/2,(ORY+IRY)/2,0,0,TAU);g.stroke();g.setLineDash([]);
-   g.save();g.translate(cx,cy+(ORY+IRY)/2);g.fillStyle='#fff';for(let i=0;i<6;i++){g.fillStyle=i%2?'#fff':'#222';g.fillRect(-30+i*10,-3,10,6)}g.restore();
-   const cp=cps[nextCp];g.strokeStyle='#39e6c3';g.lineWidth=3;g.globalAlpha=.5+.3*Math.sin(performance.now()/150);g.beginPath();g.arc(cp[0],cp[1],30,0,TAU);g.stroke();g.globalAlpha=1;
-   g.save();g.translate(car.x,car.y);g.rotate(car.a);g.fillStyle='#ff4d6d';rnd(-16,-10,32,20,4);g.fill();g.fillStyle='#0a0e16';g.fillRect(2,-7,8,14);g.fillStyle='#ffe14d';g.fillRect(14,-8,4,4);g.fillRect(14,4,4,4);g.restore();
-   g.fillStyle='#0a0f1c';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='800 16px system-ui';g.textAlign='left';g.fillText('Lap '+laps,16,24);g.fillStyle=t<10?'#ff4d6d':'#9fe6c0';g.fillText('⏱ '+Math.ceil(t)+'s',110,24);g.fillStyle='#ffd23a';g.fillText('Speed '+Math.abs(Math.round(car.sp)),210,24);if(best)g.fillText('Best lap '+best.toFixed(1)+'s',360,24);g.textAlign='left'};
- }});
-
 /* ---- 18. FIGHTING (2P local): Duel ---- */
 reg({id:'fight',name:'Duel',genre:'2-Player Fighting',emoji:'🥊',tag:'2player',bg:'#120a14',
  desc:'Two fighters, one keyboard. Punch, kick, block and jump — first to win 2 rounds takes it.',hint:'P1: A/D move, W jump, S block, F punch, G kick.  P2: ◄ ► move, ▲ jump, ▼ block, , punch, . kick.',
@@ -605,25 +569,6 @@ reg({id:'tron',name:'Light Cycles',genre:'2-Player',emoji:'🏍️',tag:'2player
  }});
 
 /* ---- 20. CREATE: Pixel Paint ---- */
-reg({id:'paint',name:'Pixel Paint',genre:'Creative',emoji:'🎨',tag:'create',bg:'#11141c',tool:true,
- desc:'A little paint studio — pick a colour, choose a brush and doodle away.',hint:'Click and drag on the canvas to paint. Pick colours and brush size from the bar. 🗑 clears.',
- thumb(g){g.fillStyle='#11141c';g.fillRect(0,0,900,560);const cs=['#ff4d6d','#ffb24d','#ffe14d','#39e6c3','#4da6ff','#b06dff'];cs.forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(160+i*110,180,40,0,TAU);g.fill()});g.strokeStyle='#fff';g.lineWidth=14;g.lineCap='round';g.beginPath();g.moveTo(200,400);g.bezierCurveTo(350,320,520,470,700,380);g.stroke()},
- make(api){const buf=document.createElement('canvas');buf.width=W;buf.height=H;const bg=buf.getContext('2d');
-  const pal=['#ffffff','#111318','#ff4d6d','#ff8a3d','#ffe14d','#4dd97a','#39e6c3','#4da6ff','#b06dff','#ff6ea0','#a9754b','#8da0c0'];
-  const sizes=[4,10,20,38];let color,size,down,lx,ly,BAR;BAR=56;
-  function reset(){bg.clearRect(0,0,W,H);bg.fillStyle='#161a24';bg.fillRect(0,0,W,H);color='#39e6c3';size=10;down=false}
-  this.start=reset;
-  function paintAt(x,y){api.add(1);bg.strokeStyle=color;bg.fillStyle=color;bg.lineWidth=size;bg.lineCap='round';bg.lineJoin='round';if(lx!=null){bg.beginPath();bg.moveTo(lx,ly);bg.lineTo(x,y);bg.stroke()}bg.beginPath();bg.arc(x,y,size/2,0,TAU);bg.fill();lx=x;ly=y}
-  this.pointer=(x,y,type)=>{if(type==='down'){if(y<BAR){const sw=Math.floor(x/(W/(pal.length+sizes.length+1)));const unit=W/(pal.length+sizes.length+1);if(x<pal.length*unit){color=pal[Math.floor(x/unit)];beep(600,.03,'sine',.03)}else if(x<(pal.length+sizes.length)*unit){size=sizes[Math.floor((x-pal.length*unit)/unit)];beep(500,.03,'sine',.03)}else{reset();beep(300,.1,'square',.03,120)}return}down=true;lx=null;paintAt(x,y)}
-   else if(type==='move'){if(down&&y>BAR)paintAt(x,y)}else{down=false;lx=null}};
-  this.update=dt=>{};
-  this.render=g=>{g.drawImage(buf,0,0);
-   const unit=W/(pal.length+sizes.length+1);g.fillStyle='#0c0f18';g.fillRect(0,0,W,BAR);
-   pal.forEach((c,i)=>{g.fillStyle=c;rnd(i*unit+6,8,unit-12,BAR-16,6);g.fill();if(c===color){g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}});
-   sizes.forEach((s,i)=>{const x=(pal.length+i)*unit;g.fillStyle=s===size?'#39e6c3':'#2a3350';g.beginPath();g.arc(x+unit/2,BAR/2,s/2+3,0,TAU);g.fill()});
-   const cx=(pal.length+sizes.length)*unit+unit/2;g.fillStyle='#2a3350';rnd(cx-unit/2+6,8,unit-12,BAR-16,6);g.fill();g.fillStyle='#fff';g.font='22px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('🗑',cx,BAR/2);g.textAlign='left';g.textBaseline='alphabetic'};
- }});
-
 /* ---- 21. CREATE: Beat Maker ---- */
 reg({id:'beat',name:'Beat Maker',genre:'Music Toy',emoji:'🎵',tag:'create',bg:'#0c0f1e',tool:true,
  desc:'A 16-step drum machine. Tap cells to build a loop and hit play — make it groove.',hint:'Click cells to toggle beats. ▶ plays the loop, ■ stops, ⟳ clears. Drag the tempo slider.',
@@ -4256,14 +4201,47 @@ async function sendFeedback(){
   }catch(e){st.textContent='Could not reach the server. Try again in a minute.'}
 }
 // Admin: read the inbox and mark items resolved (the player gets an email when you do)
+// Inbox: filter by status, resolve open items, and delete resolved ones (one at a time or all at once).
+let fbRows=[];
+let fbFilter='open';
+function renderFbRows(){
+  const list=$('admFbList');
+  const counts={open:fbRows.filter(x=>x.status!=='resolved').length,resolved:fbRows.filter(x=>x.status==='resolved').length};
+  const shown=fbRows.filter(x=>fbFilter==='all'||(fbFilter==='open'?x.status!=='resolved':x.status==='resolved'));
+  const bar='<div class="row" style="margin:6px 0"><select id="fbFilter" style="padding:6px;border-radius:8px;background:#05070a;color:#fff;border:1px solid #ffffff40">'
+    +'<option value="open"'+(fbFilter==='open'?' selected':'')+'>Open ('+counts.open+')</option>'
+    +'<option value="resolved"'+(fbFilter==='resolved'?' selected':'')+'>Resolved ('+counts.resolved+')</option>'
+    +'<option value="all"'+(fbFilter==='all'?' selected':'')+'>All ('+fbRows.length+')</option></select>'
+    +'<button class="mbtn ghost" id="fbDeleteAll" style="padding:6px 10px"'+(counts.resolved?'':' disabled')+'>Delete all resolved ('+counts.resolved+')</button></div>';
+  if(!shown.length){list.innerHTML=bar+'<p class="muted">Nothing here.</p>';}
+  else list.innerHTML=bar+'<table class="lbt"><tr><th>Date</th><th>Type</th><th>Username</th><th>Email</th><th>Message</th><th></th></tr>'+shown.map(x=>'<tr><td>'+new Date(x.created).toLocaleDateString()+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td style="max-width:260px;white-space:pre-wrap">'+esc(x.message)+'</td><td>'
+    +(x.status==='resolved'
+      ?'<span style="color:#7dff8a">Resolved</span> <button class="fbDel" data-id="'+esc(x.id)+'" style="padding:4px 8px;background:#b0543a;color:#fff">Delete</button>'
+      :'<button class="fbRes" data-id="'+esc(x.id)+'" style="padding:4px 8px">Mark resolved</button>')+'</td></tr>').join('')+'</table>';
+  $('fbFilter').onchange=e=>{fbFilter=e.target.value;renderFbRows()};
+  list.querySelectorAll('.fbRes').forEach(b=>b.onclick=()=>resolveFb(b.dataset.id));
+  list.querySelectorAll('.fbDel').forEach(b=>b.onclick=()=>deleteFb(b.dataset.id));
+  $('fbDeleteAll').onclick=deleteResolvedFb;
+}
 async function loadFbInbox(){
   const list=$('admFbList');list.innerHTML='<p class="muted">Loading…</p>';
   try{
-    const rows=await admCall('listFeedback');
-    if(!rows.length){list.innerHTML='<p class="muted">No feedback yet.</p>';return}
-    list.innerHTML='<table class="lbt"><tr><th>Date</th><th>Type</th><th>Username</th><th>Email</th><th>Message</th><th></th></tr>'+rows.map(x=>'<tr><td>'+new Date(x.created).toLocaleDateString()+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td style="max-width:260px;white-space:pre-wrap">'+esc(x.message)+'</td><td>'+(x.status==='resolved'?'Resolved':'<button class="fbRes" data-id="'+esc(x.id)+'" style="padding:4px 8px">Mark resolved</button>')+'</td></tr>').join('')+'</table>';
-    list.querySelectorAll('.fbRes').forEach(b=>b.onclick=()=>resolveFb(b.dataset.id));
+    fbRows=await admCall('listFeedback');
+    renderFbRows();
   }catch(e){list.innerHTML='';$('admFbNote').textContent=e.message}
+}
+async function deleteFb(id){
+  if(!confirm('Delete this resolved feedback? It cannot be undone.'))return;
+  $('admFbNote').textContent='Deleting…';
+  try{await admCall('deleteFeedback',{id});$('admFbNote').textContent='Deleted.';loadFbInbox()}
+  catch(e){$('admFbNote').textContent=e.message}
+}
+async function deleteResolvedFb(){
+  const n=fbRows.filter(x=>x.status==='resolved').length;
+  if(!n||!confirm('Delete all '+n+' resolved feedback items? This cannot be undone.'))return;
+  $('admFbNote').textContent='Deleting…';
+  try{const j=await admCall('deleteResolvedFeedback');$('admFbNote').textContent='Deleted '+j.removed+' resolved item'+(j.removed===1?'':'s')+'.';loadFbInbox()}
+  catch(e){$('admFbNote').textContent=e.message}
 }
 async function resolveFb(id){
   $('admFbNote').textContent='Saving…';

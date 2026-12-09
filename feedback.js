@@ -28,6 +28,21 @@ function createFeedbackStore(adapter) {
     list() {
       return Array.from(items.values()).sort((a, b) => b.created - a.created);
     },
+    // Only resolved feedback can be deleted, so nothing still waiting for an answer goes missing
+    remove(id) {
+      const item = items.get(String(id));
+      if (!item) return { ok: false, error: 'Not found.' };
+      if (item.status !== 'resolved') return { ok: false, error: 'Resolve it before deleting it.' };
+      items.delete(item.id);
+      adapter.del(item.id);
+      return { ok: true };
+    },
+    // Deletes every resolved item and returns how many went
+    removeResolved() {
+      const done = Array.from(items.values()).filter(x => x.status === 'resolved');
+      done.forEach(x => { items.delete(x.id); adapter.del(x.id); });
+      return { ok: true, removed: done.length };
+    },
     resolve(id) {
       const item = items.get(String(id));
       if (!item) return { ok: false, error: 'Not found.' };

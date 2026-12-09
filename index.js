@@ -215,6 +215,8 @@ app.post('/admin', plainText, async (req, res) => {
     case 'setAdmin': { const r = accounts.setAdmin(b.username, b.on); return res.status(r.ok ? 200 : 400).json(r); }
     case 'grantPremium': { const r = accounts.grantPremium(b.username, b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'listFeedback': return res.json(feedback.list());
+    case 'deleteFeedback': { const r = feedback.remove(b.id); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'deleteResolvedFeedback': return res.json(feedback.removeResolved());
     case 'listAccounts': return res.json(accounts.listAccounts());
     case 'revokePremium': { const r = accounts.revokePremium(b.username); return res.status(r.ok ? 200 : 400).json(r); }
     case 'listBlocks': return res.json(accounts.listBlocked());

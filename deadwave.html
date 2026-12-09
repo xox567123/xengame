@@ -41,11 +41,11 @@ function startGame(){
 
 const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6,EYE=1.62,RL=2,SW=.5;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=t=>t*t*(3-2*t),seg=(t,a,b)=>sm(clamp((t-a)/(b-a))),lerp=(a,b,t)=>a+(b-a)*t,lv=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.autoClear=false;document.body.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.autoClear=false;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d14);scene.fog=new THREE.FogExp2(0x0a0d14,.022);
 const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0x6677aa,0x221a14,.75));
-const moon=new THREE.DirectionalLight(0xaabbff,.9);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);const sc=moon.shadow.camera;sc.left=sc.bottom=-35;sc.right=sc.top=35;sc.far=120;scene.add(moon,moon.target);
+const moon=new THREE.DirectionalLight(0xaabbff,.9);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);const sc=moon.shadow.camera;sc.left=sc.bottom=-35;sc.right=sc.top=35;sc.far=120;scene.add(moon,moon.target);
 const mf=new THREE.PointLight(0xffaa55,0,14);scene.add(mf);
 // viewmodel scene (rendered on top so weapons never clip into walls/zombies)
 const vScene=new THREE.Scene(),vCam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.01,10);
@@ -53,7 +53,10 @@ addEventListener('resize',()=>{cam.aspect=vCam.aspect=innerWidth/innerHeight;cam
 // world
 {const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#1b2418';g.fillRect(0,0,256,256);
 for(let i=0;i<1800;i++){g.fillStyle=`rgba(${R()*60|0},${60+R()*50|0},${R()*40|0},.3)`;g.fillRect(R()*256,R()*256,2,2)}
-const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);
+// dirt patches and grass blades so the ground reads as terrain, not a flat grid
+for(let i=0;i<40;i++){const x=R()*256,y=R()*256,r=10+R()*28;const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,'rgba(60,46,30,.5)');rg.addColorStop(1,'rgba(60,46,30,0)');g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2)}
+for(let i=0;i<900;i++){const x=R()*256,y=R()*256;g.strokeStyle=R()<.5?'rgba(40,90,35,.55)':'rgba(120,150,70,.35)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(R()-.5)*3,y-3-R()*4);g.stroke()}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);t.anisotropy=8;
 const gr=new THREE.Mesh(new THREE.CircleGeometry(ARENA,48),new THREE.MeshLambertMaterial({map:t}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
 const rg=new THREE.Mesh(new THREE.TorusGeometry(ARENA,.25,6,64),new THREE.MeshBasicMaterial({color:0x662222}));rg.rotation.x=Math.PI/2;scene.add(rg);
 scene.add(makeStars(1500,150,0))}

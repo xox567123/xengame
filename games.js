@@ -1718,14 +1718,13 @@ reg({id:'chatbot',name:'XenBot',genre:'Chatbot',emoji:'💬',tag:'app',dom:true,
   function sendMsg(){const v=input.value.trim();if(!v||busy)return;add(v,'me');input.value='';busy=true;
    const typing=bubble('…','bot');typing.style.opacity='.6';
    setTimeout(()=>{
-     const local=reply(v);
-     const generic=/^(Good question|Hmm, I’m not|Interesting! Tell|Ha, nice|I’m a simple offline|Got it\. Want)/.test(local);
      const done=(txt)=>{typing.remove();add(txt,'bot');busy=false;input.focus()};
-     if(!generic){done(local);return}
+     // Mini-game moves and slash commands stay local (they change game and note state)
+     if(game||v.startsWith('/')){done(reply(v));return}
      fetch(SCORE_API+'/bot/ask',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({message:v})})
-       .then(r=>r.json().catch(()=>({})).then(d=>d&&d.ok&&d.reply?d.reply:local))
-       .catch(()=>local)
-       .then(done);
+       .then(r=>r.json().catch(()=>({})).then(d=>d&&d.ok&&d.reply?d.reply:null))
+       .catch(()=>null)
+       .then(txt=>done(txt||reply(v)));
    },350+R()*450)}
   send.onclick=sendMsg;input.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
   dom.querySelector('#xbClear').onclick=()=>{log=[];saveLog();msgs.innerHTML='';greet()};

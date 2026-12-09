@@ -3,7 +3,7 @@
 <title>XEN GAMES</title>
 <link rel="icon" type="image/png" href="logo.png">
 <style>
-:root{--bg:#070a12;--bg2:#0c1020;--card:#121a2e;--line:#ffffff18;--text:#e8ecf5;--muted:#8da0c0;--accent:#39e6c3;--accent2:#7b5cff;--hot:#ff4d6d}
+:root{--bg:#070a12;--bg2:#0c1020;--card:#121a2e;--line:#ffffff18;--text:#e8ecf5;--muted:#8da0c0;--accent:#90c09f;--accent2:#5f9a78;--hot:#ff4d6d;--cream:#f7f6ed;--ink:#1b231d}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{background:radial-gradient(1200px 700px at 70% -10%,#17213e 0%,var(--bg) 60%);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -25,7 +25,7 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(8px);background:#070
 .filters button.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071018;border-color:transparent}
 .hero{max-width:1120px;margin:22px auto 0;padding:0 20px}
 .hero-in{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,#1a2550,#0d1430);padding:28px 30px;display:flex;flex-direction:column;gap:6px;min-height:150px;justify-content:flex-end;cursor:pointer}
-.hero-in:before{content:'';position:absolute;inset:0;background:radial-gradient(500px 240px at 85% 20%,#39e6c344,transparent 70%)}
+.hero-in:before{content:'';position:absolute;inset:0;background:radial-gradient(500px 240px at 85% 20%,#90c09f44,transparent 70%)}
 .hero h2{margin:0;font:900 30px system-ui;position:relative}
 .hero p{margin:0;color:#cdd7ee;position:relative;max-width:560px}
 .hero .play{position:relative;margin-top:10px;align-self:flex-start;background:var(--hot);color:#fff;border:0;padding:11px 26px;border-radius:999px;font:800 14px system-ui;cursor:pointer;letter-spacing:.05em}
@@ -82,7 +82,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 .mtab p{margin:6px 0;color:var(--muted)}
 .mtab .row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center}
 .mtab input{padding:10px;font:600 15px system-ui;background:#05070a;color:#fff;border:1px solid #ffffff40;border-radius:10px}
-.mgStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.mgStat{background:#0b1222;border:1px solid #ffffff1f;border-radius:12px;padding:12px}.mgStat b{display:block;font:900 26px system-ui;color:#39e6c3}.mgStat span{color:var(--muted);font:600 13px system-ui}
+.mgStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.mgStat{background:#0b1222;border:1px solid #ffffff1f;border-radius:12px;padding:12px}.mgStat b{display:block;font:900 26px system-ui;color:#90c09f}.mgStat span{color:var(--muted);font:600 13px system-ui}
 #manageView[hidden],#grid[hidden],#heroWrap[hidden]{display:none}
 .lbHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .lbHead button{background:#182238;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:700 14px system-ui}
@@ -190,7 +190,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 <div class="row" style="flex-wrap:wrap">
 <button class="mbtn" data-days="1">1 day</button><button class="mbtn" data-days="7">1 week</button><button class="mbtn" data-days="30">1 month</button><button class="mbtn" data-days="180">6 months</button><button class="mbtn" data-days="365">1 year</button>
 </div>
-<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#39e6c3;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
+<p id="admNew" style="font:900 26px ui-monospace,monospace;color:#90c09f;letter-spacing:2px;min-height:34px;margin:12px 0 4px"></p>
 <p class="err" id="admErr"></p>
 <div id="admList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
 </section>

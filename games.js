@@ -522,7 +522,7 @@ reg({id:'drifthunters',name:'Drift Hunters',genre:'3D Driving',emoji:'🏎️',t
  desc:'Drift through the streets in a 3D car game, playable right here in the arcade.',
  thumb(g){g.fillStyle='#1a1a2e';g.fillRect(0,0,900,560);g.fillStyle='#333a55';g.fillRect(0,360,900,200);g.fillStyle='#ffcc33';g.fillRect(360,300,180,50);g.fillStyle='#fff';g.font='900 60px system-ui';g.textAlign='center';g.fillText('DRIFT HUNTERS',450,180)}});
 
-reg({id:'slope3',name:'Slope 3',genre:'Endless Runner',emoji:'🟦',tag:'arcade',bg:'#0b1a2e',iframe:'slope.html',badge:'NEW',
+reg({id:'slope3',name:'Slope 3',genre:'Endless Runner',emoji:'🟦',tag:'arcade',bg:'#0b1a2e',iframe:'https://xox567123.github.io/Slope/',badge:'NEW',
  desc:'Slope 3, playable right here in the arcade.',
  thumb(g){g.fillStyle='#0b1a2e';g.fillRect(0,0,900,560);g.fillStyle='#2f9cff';g.beginPath();g.moveTo(0,420);g.lineTo(900,220);g.lineTo(900,560);g.lineTo(0,560);g.closePath();g.fill();g.fillStyle='#fff';g.font='900 64px system-ui';g.textAlign='center';g.fillText('SLOPE 3',450,200)}});
 

@@ -506,6 +506,10 @@ reg({id:'skatepark',name:'Skate Park',genre:'3D Skateboarding',emoji:'🛹',tag:
  desc:'Skateboard a 3D park. Ollie, flip, spin and kickflip off ramps, grind the rails, manual the plaza, and chain clean landings for a combo. Ninety seconds on the clock.',
  thumb(g){g.fillStyle='#bcd9ef';g.fillRect(0,0,900,330);g.fillStyle='#a9adb2';g.fillRect(0,330,900,230);g.fillStyle='#2b6cc4';g.beginPath();g.moveTo(120,330);g.quadraticCurveTo(220,150,330,330);g.fill();g.fillStyle='#f4a02a';g.fillRect(430,300,200,16);g.fillStyle='#1b1b1b';g.fillRect(430,316,200,4);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('SKATE PARK',450,130);g.textAlign='start';}
 });
+reg({id:'drivemad',name:'Drive Mad',genre:'3D Physics Driving',emoji:'🚙',tag:'arcade',bg:'#1d2433',iframe:'games3d/dm.html',badge:'3D',
+ desc:'Drive a physics-based car over hilly, crumbling tracks. Built by Martin Magni and loaded straight into the arcade.',
+ thumb(g){g.fillStyle='#1d2433';g.fillRect(0,0,900,560);g.fillStyle='#3a4a63';g.fillRect(0,400,900,160);g.fillStyle='#ffb020';g.fillRect(330,300,240,70);g.fillStyle='#222';g.beginPath();g.arc(370,380,34,0,TAU);g.arc(530,380,34,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 60px system-ui';g.textAlign='center';g.fillText('DRIVE MAD',450,200)}});
+
 reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
  desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',
  thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});

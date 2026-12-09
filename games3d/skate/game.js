@@ -50,7 +50,7 @@ SK.Game.boot = function () {
   const sun = new THREE.DirectionalLight(0xfff3dc, 0.95);
   sun.position.set(50, 90, -30);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -80; sun.shadow.camera.right = 80;
   sun.shadow.camera.top = 80; sun.shadow.camera.bottom = -80;
   sun.shadow.camera.far = 300;

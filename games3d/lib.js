@@ -144,7 +144,7 @@ G3.app = {
   init(opts) {
     opts = opts || {};
     const r = new THREE.WebGLRenderer({ antialias: true });
-    r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -153,6 +153,14 @@ G3.app = {
     r.toneMappingExposure = opts.exposure || 0.95;
     const host = document.getElementById('app') || document.body;
     host.appendChild(r.domElement);
+    // Soft vignette: darkens the edges so the centre of the picture draws the eye
+    if (!document.getElementById('g3-vignette')) {
+      const v = document.createElement('div');
+      v.id = 'g3-vignette';
+      v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;' +
+        'background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.35) 100%)';
+      document.body.appendChild(v);
+    }
     this.renderer = r;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(opts.sky || 0x9cc9ee);

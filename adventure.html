@@ -33,6 +33,23 @@ button.danger{background:var(--hot);color:#fff}
 .tabs button.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071018;border:0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .grid2 button{margin:0;width:100%}
+/* graphics pass: depth, glow and a little motion */
+body{background:radial-gradient(1100px 650px at 75% -12%,#1d2a50 0%,#0e1530 38%,var(--bg) 70%);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:22px 22px}
+body>*{position:relative;z-index:1}
+.card{background:linear-gradient(180deg,#18223d,#111a2f);box-shadow:0 10px 28px #0007,inset 0 1px 0 #ffffff12;transition:box-shadow .2s,border-color .2s}
+.card:hover{border-color:#39e6c322;box-shadow:0 14px 34px #000a,0 0 0 1px #39e6c318,inset 0 1px 0 #ffffff1c}
+.bar,.hpbar{box-shadow:inset 0 2px 4px #0009}
+.bar i,.hpbar i{box-shadow:0 0 12px #39e6c388;position:relative;overflow:hidden}
+.bar i::after,.hpbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff40,transparent);transform:translateX(-100%);animation:shine 2.6s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+button{box-shadow:0 4px 0 #0a2d2a,0 8px 16px #0006;transition:transform .08s,box-shadow .08s,filter .15s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0a2d2a,0 2px 6px #0006}
+.tabs button{box-shadow:0 3px 0 #0006,0 6px 12px #0005}
+.tabs button:hover{background:#22304f;color:var(--text)}
+.tabs button[aria-pressed="true"],.tabs button.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071018}
 .log{height:300px;overflow-y:auto;font-size:14px;padding-right:4px}
 .log p{margin:4px 0;color:var(--muted)}
 .log p.good{color:#8cf5a5}.log p.bad{color:#ff8a9e}.log p.warn{color:var(--gold)}.log p.gold{color:var(--gold)}

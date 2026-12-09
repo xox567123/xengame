@@ -227,9 +227,17 @@ empty(){noise(.03,.25,6000,4500,'highpass')},shell(){sfx(2400+R()*800,.06,'sine'
 const BLOOD=new THREE.MeshBasicMaterial({color:0x8a0f0f}),DIRT=new THREE.MeshBasicMaterial({color:0x3a2a1a}),pg=new THREE.BoxGeometry(.1,.1,.1),parts=[],tracers=[],tg=new THREE.BoxGeometry(.015,.015,1),tm=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.8});
 function burst(p,n,dir,sp,m,sc=1){for(let i=0;i<n&&parts.length<320;i++){const q=new THREE.Mesh(pg,m);q.position.copy(p);q.scale.setScalar(sc);scene.add(q);parts.push({m:q,l:.8+R()*.8,s:sc,v:new V((R()-.5)*sp+dir.x*sp*.6,R()*sp*.8+1,(R()-.5)*sp+dir.z*sp*.6)})}}
 // physics
-function move(e,dt,wx,wz,ctrl,r){const gr=e.p.y<=.001;
+// Stairwell on floors 2+: a hole in the floor with steps going down to a landing. Height follows the steps.
+let stairOn=false;
+const STAIR={x0:8.5,x1:12.5,xEnd:14,z0:8.5,z1:13.5,steps:8,drop:.4,bottom:-3.2};
+function groundAt(x,z){
+  if(!stairOn||z<STAIR.z0||z>STAIR.z1||x<STAIR.x0||x>STAIR.xEnd)return 0;
+  if(x>=STAIR.x1)return STAIR.bottom;
+  return -(Math.floor((x-STAIR.x0)/.5)+1)*STAIR.drop;
+}
+function move(e,dt,wx,wz,ctrl,r){const gh=groundAt(e.p.x,e.p.z),gr=e.p.y<=gh+.001;
 if(ctrl){const a=Math.min(1,(gr?9:1.2)*dt);e.v.x+=(wx-e.v.x)*a;e.v.z+=(wz-e.v.z)*a}else if(gr){const k=Math.exp(-5*dt);e.v.x*=k;e.v.z*=k}
-e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y=0}
+e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<gh){e.p.y=gh;e.v.y=0}
 for(const w of storyWalls){const cx=clamp(e.p.x,w.x0,w.x1),cz=clamp(e.p.z,w.z0,w.z1),dx=e.p.x-cx,dz=e.p.z-cz,d=Math.hypot(dx,dz);if(d<r&&d>1e-6&&e.p.y<w.h){const k=(r-d)/d;e.p.x+=dx*k;e.p.z+=dz*k;const vn=(e.v.x*dx+e.v.z*dz)/d;if(vn<0){e.v.x-=vn*dx/d;e.v.z-=vn*dz/d}}}
 for(const o of (story.on?[]:obs)){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
 if(story.on&&story.lotBuilt&&e===P){e.p.x=clamp(e.p.x,-18.4,18.4);e.p.z=clamp(e.p.z,-44.4,-14.6)}
@@ -470,7 +478,7 @@ trG.setDrawRange(0,Math.max(0,(th.length-1)*6));trG.attributes.position.needsUpd
 function update(dt){time+=dt;const f=new V(Math.sin(yaw),0,Math.cos(yaw)),rt=new V(-Math.cos(yaw),0,Math.sin(yaw));
 spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-dt*1.5);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run&&aimK<.2?10:7)*(spinT>0?.6:1)*(weapon===4?1.1:1)*(1-.4*aimK);
-if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=.001)P.v.y=9.5;
+if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=groundAt(P.p.x,P.p.z)+.001)P.v.y=9.5;
 const vy0=P.v.y;move(P,dt,wx,wz,spinT<SPIN*.7,.45);const air=P.p.y>.001;
 if(wasAir&&!air){landA=clamp(-vy0/14);landT=.35;S.step()}wasAir=air;
 // weapon switching (lower old weapon, raise new one)
@@ -579,18 +587,36 @@ function sBox(g,x0,x1,z0,z1,h,c){const w={x0,x1,z0,z1,h};storyWalls.push(w);cons
 function sFloor(g,x0,x1,z0,z1,c){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),mLam(c));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.01,(z0+z1)/2);m.receiveShadow=true;g.add(m)}
 
 function buildFloor(n){clearG(story.floorG);storyWalls.length=0;const g=story.floorG,C=0x3a3f48;
- sFloor(g,-15,15,-15,15,0x2b2e35);
+ stairOn=n>1;
+ if(n>1){ // floor with a stairwell hole
+  const fc=0x2b2e35;
+  sFloor(g,-15,15,-15,STAIR.z0,fc);sFloor(g,-15,15,STAIR.z1,15,fc);
+  sFloor(g,-15,STAIR.x0,STAIR.z0,STAIR.z1,fc);sFloor(g,STAIR.xEnd,15,STAIR.z0,STAIR.z1,fc);
+ }else sFloor(g,-15,15,-15,15,0x2b2e35);
  sBox(g,-15,-14,-14,15,3.2,C);sBox(g,14,15,-14,15,3.2,C);sBox(g,-15,15,14,15,3.2,C);
  if(n===1){sBox(g,-15,-2,-15,-14,3.2,C);sBox(g,2,15,-15,-14,3.2,C);const dm=sBox(g,-2,2,-15,-14,3.2,0x6b2a2a);story.doorW=dm.w;story.doorM=dm.m}
  else sBox(g,-15,15,-15,-14,3.2,C);
  let placed=0;
  for(let tries=0;tries<300&&placed<7;tries++){const bw=rnd(1.6,3.4),bd=rnd(1.6,3.4),x=rnd(-10,10),z=rnd(-10,10);
-  if(Math.hypot(x+10,z+10)<4||Math.hypot(x-11,z-11)<4||(n===1&&Math.hypot(x,z+14)<5))continue;
+  if(Math.hypot(x+10,z+10)<4||Math.hypot(x-11,z-11)<6||(n===1&&Math.hypot(x,z+14)<5))continue;
   sBox(g,x-bw/2,x+bw/2,z-bd/2,z+bd/2,rnd(1,2.2),0x5b5448);placed++}
  const ce=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshBasicMaterial({color:0x262a31}));ce.rotation.x=Math.PI/2;ce.position.set(0,3.3,0);g.add(ce);
  const lt=new THREE.PointLight(0xffe2b0,1.1,30);lt.position.set(0,3,0);g.add(lt);
  story.stairM=null;
- if(n>1){const pad=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.06,24),new THREE.MeshBasicMaterial({color:0x662222,transparent:true,opacity:.6}));pad.position.set(11,.03,11);g.add(pad);story.stairM=pad}
+ if(n>1){
+  // steps going down from the hole's edge to the landing
+  const tread=mLam(0x6d6a62),riser=mLam(0x55524b),zw=STAIR.z1-STAIR.z0,zc=(STAIR.z0+STAIR.z1)/2;
+  for(let i=0;i<STAIR.steps;i++){
+    const top=-(i+1)*STAIR.drop,x0=STAIR.x0+i*.5,x1=x0+.5;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.5,top-(-3.6),zw),i%2?riser:tread);
+    m.position.set((x0+x1)/2,(top-3.6)/2,zc);m.castShadow=m.receiveShadow=true;g.add(m);
+  }
+  const land=new THREE.Mesh(new THREE.BoxGeometry(STAIR.xEnd-STAIR.x1,.4,zw),tread);
+  land.position.set((STAIR.x1+STAIR.xEnd)/2,-3.4,zc);land.receiveShadow=true;g.add(land);
+  // green-or-red strip on the top step edge: red until the floor is cleared
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.03,zw),new THREE.MeshBasicMaterial({color:0x662222}));
+  edge.position.set(STAIR.x0,.02,zc);g.add(edge);story.stairM=edge;
+ }
  story.spawns=[];for(let i=0;i<28;i++){const s=i%4,t=rnd(-12,12);story.spawns.push(s===0?[t,-12.5]:s===1?[t,12.5]:s===2?[-12.5,t]:[12.5,t])}
 }
 
@@ -665,7 +691,7 @@ for(let i=0;i<7;i++){const pf=new THREE.Mesh(new THREE.SphereGeometry(.4+R()*.25
 }
 
 function storyHide(){story.arenaHidden=scene.children.filter(o=>o.geometry&&(o.geometry.type==='CircleGeometry'||o.geometry.type==='TorusGeometry'));story.arenaHidden.forEach(o=>o.visible=false);obs.forEach(o=>{if(o.m)o.m.visible=false})}
-function storyRestore(){story.on=false;storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
+function storyRestore(){story.on=false;stairOn=false;storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
  story.floorG.visible=story.lotG.visible=story.cutG.visible=false;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;
  if(story.capEl){story.capEl.style.display='none';story.endEl.style.display='none'}}
 
@@ -706,7 +732,7 @@ function cutTick(dt){const c=story.cut;if(story.cutSkip){endCut();return}
   if(bt>7)story.boomG.visible=false}
  story.flash=Math.max(0,story.flash-dt*.4);story.flashEl.style.opacity=story.flash}
 
-function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;
+function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;stairOn=false;
  if(s.t==='floor'){buildFloor(s.n);wave=9-s.n;P.p.set(-10,0,-10);P.v.set(0,0,0);toSpawn=36;spawnT=1.5;banner('FLOOR '+s.n)}
  else if(s.t==='door'){wave=8;toSpawn=40;spawnT=2;st.spawns=[];for(let i=0;i<16;i++)st.spawns.push([rnd(-8,8),-11]);banner('HOLD THE FRONT DOOR')}
  else if(s.t==='lot'){buildLot();wave=8;toSpawn=60;spawnT=2.5;P.p.set(0,0,-16.5);P.v.set(0,0,0);st.lotBuilt=true;banner('PARKING LOT · FIND THE KEYCARD')}
@@ -722,7 +748,7 @@ function storyTick(dt,alive){const st=story;st.t0+=dt;
  if(st.nextT>0){st.nextT-=dt;if(st.nextT<=0){
    if(s.t==='door'){const i=storyWalls.indexOf(st.doorW);if(i>=0)storyWalls.splice(i,1);if(st.doorM)st.doorM.visible=false}
    st.stepI++;if(st.steps[st.stepI])startStep();return}}
- if(s.t==='floor'&&s.n>1&&st.cleared&&Math.hypot(P.p.x-11,P.p.z-11)<2.2){st.stepI++;startStep();return}
+ if(s.t==='floor'&&s.n>1&&st.cleared&&P.p.x>=STAIR.x1-.1&&P.p.z>STAIR.z0&&P.p.z<STAIR.z1&&P.p.y<STAIR.bottom+.5){st.stepI++;startStep();return}
  if(st.cardM&&st.cardM.visible&&Math.hypot(P.p.x-st.cardPos.x,P.p.z-st.cardPos.z)<1.8){st.card=true;st.cardM.visible=false;st.cardRing.visible=false;banner('KEYCARD FOUND');sfx(900,.2,'sine',.06,1300)}}
 
 story.hud=function(alive){const st=story,s=st.steps[st.stepI]||{};let t;

@@ -169,6 +169,48 @@ app.post('/feedback', plainText, (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 });
 
+// XenBot: answers questions the built-in replies don't cover, using Groq.
+// The key lives only on the server as the XB_KEY environment variable on Render.
+const BOT_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const BOT_MODEL = process.env.XB_MODEL || 'llama-3.1-8b-instant';
+const botHits = new Map();
+function botLimited(req) {
+  const ip = req.ip || 'unknown';
+  const now = Date.now();
+  const h = (botHits.get(ip) || []).filter(t => now - t < 60000);
+  h.push(now);
+  botHits.set(ip, h);
+  return h.length > 20;
+}
+app.post('/bot/ask', plainText, async (req, res) => {
+  const key = process.env.XB_KEY;
+  if (!key) return res.status(503).json({ ok: false, error: 'XenBot AI is not set up yet.' });
+  if (botLimited(req)) return res.status(429).json({ ok: false, error: 'Slow down a little!' });
+  const msg = String(parseBody(req).message || '').trim().slice(0, 500);
+  if (!msg) return res.status(400).json({ ok: false, error: 'Say something first.' });
+  try {
+    const r = await fetch(BOT_URL, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: BOT_MODEL,
+        max_tokens: 300,
+        messages: [
+          { role: 'system', content: 'You are XenBot, the friendly helper for the XEN GAMES arcade. Keep answers short, kind and easy to read for kids. If asked about games, suggest arcade games. Do not share personal data or anything unsafe.' },
+          { role: 'user', content: msg }
+        ]
+      })
+    });
+    if (!r.ok) return res.status(502).json({ ok: false, error: 'XenBot is taking a nap. Try again soon!' });
+    const data = await r.json();
+    const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    if (!text.trim()) return res.status(502).json({ ok: false, error: 'XenBot had nothing to say.' });
+    res.json({ ok: true, reply: text.trim().slice(0, 1000) });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'XenBot could not reach its brain. Try again soon!' });
+  }
+});
+
 // Email a player when their feedback is resolved. Needs RESEND_API_KEY and MAIL_FROM set on Render.
 const MAIL_API = process.env.EMAIL_API_URL || 'https://api.resend.com/emails';
 async function sendEmail(to, subject, text) {

@@ -1717,7 +1717,16 @@ reg({id:'chatbot',name:'XenBot',genre:'Chatbot',emoji:'💬',tag:'app',dom:true,
   let busy=false;
   function sendMsg(){const v=input.value.trim();if(!v||busy)return;add(v,'me');input.value='';busy=true;
    const typing=bubble('…','bot');typing.style.opacity='.6';
-   setTimeout(()=>{typing.remove();add(reply(v),'bot');busy=false;input.focus()},350+R()*450)}
+   setTimeout(()=>{
+     const local=reply(v);
+     const generic=/^(Good question|Hmm, I’m not|Interesting! Tell|Ha, nice|I’m a simple offline|Got it\. Want)/.test(local);
+     const done=(txt)=>{typing.remove();add(txt,'bot');busy=false;input.focus()};
+     if(!generic){done(local);return}
+     fetch(SCORE_API+'/bot/ask',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({message:v})})
+       .then(r=>r.json().catch(()=>({})).then(d=>d&&d.ok&&d.reply?d.reply:local))
+       .catch(()=>local)
+       .then(done);
+   },350+R()*450)}
   send.onclick=sendMsg;input.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
   dom.querySelector('#xbClear').onclick=()=>{log=[];saveLog();msgs.innerHTML='';greet()};
   function greet(){add((name?'Welcome back, '+name+'! ':'Hi, I’m XenBot! 💬 ')+'Ask me anything, or type "help".','bot',true)}

@@ -61,7 +61,7 @@ function submitScore(id,s){const t=sessionToken();s=Math.floor(+s||0);if(!id||!t
 let frameGame=null,runSent=false;
 window.addEventListener('message',e=>{if(e.source!==$('frame').contentWindow&&e.origin!==location.origin)return;const d=e.data;if(d&&typeof d.xenScore==='number'&&frameGame)submitScore(frameGame.id,d.xenScore)});
 // Submits the current run once: when the game ends, or when the player leaves it.
-function sendRun(){if(cur&&!cur.iframe&&!runSent&&score>0){runSent=true;submitScore(cur.id,score)}}
+function sendRun(){if(cur&&!cur.iframe&&!runSent&&score>0&&(!ctrl||!ctrl.scoreEligible||ctrl.scoreEligible())){runSent=true;submitScore(cur.id,score)}}
 const bestKey=id=>'xen_best_'+id,getBest=id=>+(localStorage.getItem(bestKey(id))||0),setBest=(id,v)=>localStorage.setItem(bestKey(id),v);
 
 const GAMES=[];function reg(o){GAMES.push(o)}
@@ -202,14 +202,17 @@ reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#
  desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food. Press M to choose Steady speed (never speeds up) or Speeds up as you grow.',
  thumb(g){g.fillStyle='#071016';g.fillRect(0,0,900,560);g.strokeStyle='#90c09f';g.lineWidth=26;g.lineJoin='round';g.lineCap='round';g.beginPath();g.moveTo(180,420);g.lineTo(180,250);g.lineTo(420,250);g.lineTo(420,140);g.lineTo(640,140);g.stroke();g.fillStyle='#ff4d6d';g.beginPath();g.arc(760,360,24,0,TAU);g.fill()},
  make(api){const GS=28,CW=Math.floor(W/GS),CH=Math.floor(H/GS),OX=(W-CW*GS)/2,OY=(H-CH*GS)/2;
-  let snake,dir,ndir,food,acc,speed,gro,steady=false;
+  let snake,dir,ndir,food,acc,speed,gro,steady=false,ranSteady=false;
   function place(){while(1){food=[ri(0,CW-1),ri(0,CH-1)];if(!snake.some(s=>s[0]===food[0]&&s[1]===food[1]))break}}
-  function reset(){snake=[[5,7],[4,7],[3,7]];dir=[1,0];ndir=[1,0];acc=0;speed=8;gro=0;place();api.setScore(0)}
+  // Only runs in "Speeds up as you grow" mode go on the leaderboard. Steady mode is never ranked,
+  // even if it was switched off again during the run.
+  function reset(){snake=[[5,7],[4,7],[3,7]];dir=[1,0];ndir=[1,0];acc=0;speed=8;gro=0;ranSteady=steady;place();api.setScore(0)}
   this.start=reset;
-  this.key=(c,d)=>{if(!d)return;if(c==='KeyM'){steady=!steady;return}const m={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]}[c];if(m&&(m[0]!==-dir[0]||m[1]!==-dir[1]))ndir=m};
-  this.pointer=(x,y,type)=>{if(type!=='down')return;if(x>W-260&&y<40){steady=!steady;return}const hx=OX+snake[0][0]*GS,hy=OY+snake[0][1]*GS,dx=x-hx,dy=y-hy;if(Math.abs(dx)>Math.abs(dy)){if(Math.sign(dx)!==-dir[0])ndir=[Math.sign(dx),0]}else{if(Math.sign(dy)!==-dir[1])ndir=[0,Math.sign(dy)]}};
+  this.scoreEligible=()=>!ranSteady;
+  this.key=(c,d)=>{if(!d)return;if(c==='KeyM'){steady=!steady;if(steady)ranSteady=true;return}const m={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]}[c];if(m&&(m[0]!==-dir[0]||m[1]!==-dir[1]))ndir=m};
+  this.pointer=(x,y,type)=>{if(type!=='down')return;if(x>W-260&&y<40){steady=!steady;if(steady)ranSteady=true;return}const hx=OX+snake[0][0]*GS,hy=OY+snake[0][1]*GS,dx=x-hx,dy=y-hy;if(Math.abs(dx)>Math.abs(dy)){if(Math.sign(dx)!==-dir[0])ndir=[Math.sign(dx),0]}else{if(Math.sign(dy)!==-dir[1])ndir=[0,Math.sign(dy)]}};
   this.update=dt=>{acc+=dt;const iv=1/speed;if(acc<iv)return;acc-=iv;dir=ndir;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
-   if(h[0]<0||h[1]<0||h[0]>=CW||h[1]>=CH||snake.some(s=>s[0]===h[0]&&s[1]===h[1])){noise(.3,.15,500,80);api.over('GAME OVER','Length '+snake.length,'Score '+api.getScore());return}
+   if(h[0]<0||h[1]<0||h[0]>=CW||h[1]>=CH||snake.some(s=>s[0]===h[0]&&s[1]===h[1])){noise(.3,.15,500,80);api.over('GAME OVER','Length '+snake.length,'Score '+api.getScore()+(ranSteady?' · Steady runs are not on the leaderboard':''));return}
    snake.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){api.add(10);gro+=2;speed=steady?8:Math.min(20,8+snake.length*.25);place();beep(700+snake.length*8,.08,'square',.05,1100)}else if(gro>0)gro--;else snake.pop()};
   this.render=g=>{
     g.save();g.fillStyle=steady?'#7dff8a':'#8da0c0';g.font='700 14px system-ui';g.textAlign='right';g.fillText((steady?'Steady speed (constant)':'Speeds up as you grow')+'  ·  M to switch',W-16,26);g.restore();

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XEN GAMES</title>
+<link rel="icon" type="image/png" href="logo.png">
 <style>
 :root{--bg:#070a12;--bg2:#0c1020;--card:#121a2e;--line:#ffffff18;--text:#e8ecf5;--muted:#8da0c0;--accent:#39e6c3;--accent2:#7b5cff;--hot:#ff4d6d}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -10,6 +11,9 @@ header{position:sticky;top:0;z-index:5;backdrop-filter:blur(8px);background:#070
 .bar{max-width:1120px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
 .logo{font:900 26px/1 system-ui;letter-spacing:.14em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo b{color:var(--hot);-webkit-text-fill-color:var(--hot)}
+.brand{display:flex;align-items:center;text-decoration:none}
+.brand-img{height:58px;width:auto;display:block}
+@media(max-width:560px){.brand-img{height:44px}}
 .tag{color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 .spacer{flex:1}
 #search{background:#0c1225;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 16px;width:200px;font-size:14px;outline:none}
@@ -130,7 +134,7 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 <div id="arcade" hidden>
 <div id="announce" hidden style="max-width:1120px;margin:14px auto 0;padding:10px 16px;border-radius:12px;background:#ffb13b22;border:1px solid #ffb13b88;color:#ffe2a8;font:700 14px system-ui;text-align:center"></div>
 <header><div class="bar">
-<div class="logo">XEN<b>·</b>GAMES</div><div class="tag">Arcade</div>
+<a class="brand" href="./" aria-label="XEN GAMES home"><img class="brand-img" src="logo.png" alt="XEN GAMES" width="44" height="44"></a><div class="tag">Arcade</div>
 <div class="spacer"></div>
 <button id="premBtn">⭐ Redeem premium</button>
 <button id="nickBtn">👤 Log in</button>

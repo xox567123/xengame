@@ -41,6 +41,22 @@ function createStore(adapter) {
       if (typeof game !== 'string' || !GAME_RE.test(game)) return [];
       return (data.get(game) || []).slice(0, n).map(r => ({ name: r.name, score: r.score }));
     },
+    // Overall board: 1st place in a game is worth 3 points, 2nd 2 points, 3rd 1 point. Points add up across all games.
+    overall(n) {
+      const POINTS = [3, 2, 1];
+      const totals = new Map();
+      for (const list of data.values()) {
+        list.slice(0, POINTS.length).forEach((r, i) => {
+          const key = r.name.toLowerCase();
+          const t = totals.get(key) || { name: r.name, points: 0 };
+          t.points += POINTS[i];
+          totals.set(key, t);
+        });
+      }
+      return [...totals.values()]
+        .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+        .slice(0, n);
+    },
     remove(game, name) {
       const list = data.get(game);
       if (!list) return { ok: true, removed: 0 };

@@ -79,6 +79,11 @@ app.post('/traffic/hit', plainText, (req, res) => {
   res.json(traffic.hit(req.ip, String(b.page || 'arcade').slice(0, 60)));
 });
 
+// Must come before /scores/:game, or "overall" would be read as a game id
+app.get('/scores/overall', (req, res) => {
+  const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 25));
+  res.json(store.overall(n));
+});
 app.get('/scores/:game', (req, res) => {
   const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 10));
   res.json(store.top(req.params.game, n));

@@ -4026,6 +4026,18 @@ async function openLeaderboard(game){
     }
   }catch(e){lbBody.innerHTML='<p class="muted">Couldn’t reach the leaderboard server. It may be waking up. Try again in a minute.</p>'}
 }
+// Overall board: points from every game's top 3 (1st 3 pts, 2nd 2 pts, 3rd 1 pt)
+async function openOverall(){
+  lbTitle.textContent='🏆 Overall leaderboard';lbOv.style.display='flex';lbBody.innerHTML='<p class="muted">Loading…</p>';
+  try{const r=await fetch(SCORE_API+'/scores/overall?n=25');if(!r.ok)throw new Error(r.status);
+    const rows=await r.json();
+    const me=getNick();
+    lbBody.innerHTML=rows.length
+      ?'<p class="muted" style="margin:0 0 8px">1st place in a game gets 3 points, 2nd gets 2, 3rd gets 1.</p><table class="lbt"><tr><th>#</th><th>Player</th><th>Points</th></tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.points+'</td></tr>').join('')+'</table>'
+      :'<p class="muted">No scores yet. Be the first!</p>';
+  }catch(e){lbBody.innerHTML='<p class="muted">Couldn’t reach the leaderboard server. It may be waking up. Try again in a minute.</p>'}
+}
+$('overallBtn').onclick=openOverall;
 // Admin: save a score for a player. The server keeps the higher of the old and new score, like a normal game score.
 async function adminAddScore(game){
   const name=$('lbAddName').value.trim();

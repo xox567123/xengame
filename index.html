@@ -303,7 +303,7 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 (function(){
   var g=document.getElementById('sureGate'),q=document.getElementById('sureQ');
   var pending=null;
-  window.askSure=function(then){q.textContent='Is blain gay?';pending=then;g.style.display='flex';};
+ 
   document.getElementById('sureYes').onclick=function(){g.style.display='none';var f=pending;pending=null;if(f)f();};
   document.getElementById('sureNo').onclick=function(){g.style.display='none';pending=null;};
 })();

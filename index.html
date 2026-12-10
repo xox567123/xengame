@@ -291,7 +291,7 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 
 <!-- entry gate: covers the whole screen until the player picks Yes -->
 <div id="sureGate" style="position:fixed;inset:0;z-index:99999;background:#05070a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px;box-sizing:border-box;text-align:center">
-  <div id="sureQ" style="font:900 56px system-ui;color:#fff">Is blain gay?</div>
+  <div id="sureQ" style="font:900 56px system-ui;color:#fff">Your sure?</div>
   <div style="display:flex;gap:18px">
     <button id="sureYes" style="font:800 22px system-ui;padding:14px 44px;border-radius:12px;border:0;background:#39e6c3;color:#06201a;cursor:pointer">Yes</button>
     <button id="sureNo" style="font:800 22px system-ui;padding:14px 44px;border-radius:12px;border:0;background:#ff4d6d;color:#fff;cursor:pointer">No</button>
@@ -303,7 +303,7 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 (function(){
   var g=document.getElementById('sureGate'),q=document.getElementById('sureQ');
   var pending=null;
-  window.askSure=function(then){q.textContent='Is blain gay?';pending=then;g.style.display='flex';};
+  window.askSure=function(then){q.textContent='You sure?';pending=then;g.style.display='flex';};
   document.getElementById('sureYes').onclick=function(){g.style.display='none';var f=pending;pending=null;if(f)f();};
   document.getElementById('sureNo').onclick=function(){q.textContent='Are you sure???? Really????';};
 })();

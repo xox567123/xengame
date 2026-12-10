@@ -263,7 +263,7 @@ app.post('/admin', plainText, async (req, res) => {
   const ownerOnly = ['blockIp', 'unblockIp', 'listBlocks', 'setAdmin'];
   if (ownerOnly.includes(b.action) && !isOwner) return res.status(403).json({ ok: false, error: 'Only the owner can do that.' });
   // Sr. admin and owner: the Manage 2 tools
-  const srOnly = ['grantPremium', 'revokePremium', 'setGameVisible', 'setAnnouncement', 'signOutUser'];
+  const srOnly = ['grantPremium', 'revokePremium', 'setGameVisible', 'setAnnouncement', 'signOutUser', 'listFeedback', 'deleteFeedback', 'deleteResolvedFeedback', 'resolveFeedback', 'addScore', 'removeScore', 'clearScores', 'setScoresPaused'];
   if (srOnly.includes(b.action) && rank < RANK.srAdmin) return res.status(403).json({ ok: false, error: 'Only Sr. admins and the owner can do that.' });
   switch (b.action) {
     case 'setAdmin': { const r = accounts.setAdmin(b.username, b.on); return res.status(r.ok ? 200 : 400).json(r); }

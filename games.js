@@ -2581,11 +2581,9 @@ loadVisibility();
 /* ===== MANAGE TAB (admins): overview, game switches, scores, premium codes, feedback, accounts and blocks ===== */
 // Everything in the Manage tab loads together when the tab opens.
 function loadManage(){
-  if(isSrAdminUser()){renderVisList();loadOverview();loadSiteTools();loadAccounts();if(isOwner())loadBlocks()}
+  if(isSrAdminUser()){renderVisList();loadOverview();loadSiteTools();loadAccounts();loadScores();loadFbInbox();if(isOwner())loadBlocks()}
   loadTraffic();
-  loadScores();
   openAdmin();
-  loadFbInbox();
   loadRanks();
 }
 // Ranks table: admins and Sr. admins can move members, playtesters and VIPs; the owner can set any rank

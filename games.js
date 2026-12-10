@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','skypatrol','skatepark'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','chatbot','td','adventure','vicestreets','pitracer','skatepark'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -348,23 +348,6 @@ reg({id:'stack',name:'Stacker',genre:'Timing',emoji:'📦',tag:'arcade',bg:'#0a1
  }});
 
 /* ---- 9. MEMORY FLIP ---- */
-reg({id:'memory',name:'Memory Flip',genre:'Cards',emoji:'🃏',tag:'puzzle',bg:'#0c1120',
- desc:'Flip cards two at a time and clear the board. Fewer moves, higher score.',hint:'Click two cards to find matching pairs. Match all to win.',
- thumb(g){g.fillStyle='#0c1120';g.fillRect(0,0,900,560);const s=130,ox=(900-5*s)/2,oy=(560-3*s)/2;for(let i=0;i<15;i++){const x=ox+(i%5)*s,y=oy+((i/5|0))*s;g.fillStyle=i%3===0?'#90c09f':i%4===0?'#5f9a78':'#182236';rnd(x+8,y+8,s-16,s-16,10);g.fill()}},
- make(api){const sym=['🔥','⚡','🌟','🍀','💎','🎲','🚀','🎯'];let cards,first,busy,moves,matched,cols,rows,S,OX,OY;
-  function reset(){const pairs=8;const d=[];for(let i=0;i<pairs;i++){d.push(i,i)}for(let i=d.length-1;i>0;i--){const j=ri(0,i);[d[i],d[j]]=[d[j],d[i]]}
-   cols=4;rows=4;S=112;OX=(W-cols*S)/2;OY=(H-rows*S)/2;cards=d.map(v=>({v,up:false,done:false}));first=null;busy=0;moves=0;matched=0;api.setScore(0)}
-  this.start=reset;
-  this.update=dt=>{if(busy>0){busy-=dt;if(busy<=0){const[a,b]=flipped;if(cards[a].v===cards[b].v){cards[a].done=cards[b].done=true;matched++;beep(900,.1,'sine',.05,1300);if(matched===8){const sc=Math.max(50,1000-moves*40);api.setScore(sc);api.over('CLEARED!','Solved in '+moves+' moves','Score '+sc)}}else{cards[a].up=cards[b].up=false;beep(200,.1,'square',.04,120)}first=null;flipped=null}}};
-  let flipped=null;
-  this.pointer=(x,y,type)=>{if(type!=='down'||busy>0)return;const cx=Math.floor((x-OX)/S),cy=Math.floor((y-OY)/S);if(cx<0||cy<0||cx>=cols||cy>=rows)return;const i=cy*cols+cx;if(cards[i].up||cards[i].done)return;
-   cards[i].up=true;beep(600,.05,'sine',.03,800);if(first===null){first=i}else{flipped=[first,i];moves++;busy=.6;api.setScore(Math.max(50,1000-moves*40))}};
-  this.render=g=>{for(let i=0;i<cards.length;i++){const c=cards[i],x=OX+(i%cols)*S,y=OY+((i/cols|0))*S;if(c.done){g.globalAlpha=.3}
-    g.fillStyle=c.up||c.done?'#1f2b48':'#182236';rnd(x+8,y+8,S-16,S-16,12);g.fill();g.strokeStyle=c.up?'#90c09f':'#ffffff10';g.lineWidth=2;g.stroke();
-    if(c.up||c.done){g.font='52px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(sym[c.v],x+S/2,y+S/2+4)}else{g.fillStyle='#2a3a5e';g.font='900 40px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('?',x+S/2,y+S/2+2)}g.globalAlpha=1}
-   g.fillStyle='#8da0c0';g.font='700 15px system-ui';g.textAlign='center';g.fillText('Moves '+moves+'   Pairs '+matched+'/8',W/2,OY-18);g.textAlign='left'};
- }});
-
 /* ---- 10. PONG ARENA ---- */
 reg({id:'pong',name:'Pong Arena',genre:'Classic',emoji:'🏓',tag:'arcade',bg:'#07110e',
  desc:'You versus a sharp CPU. First to 7 takes the arena. Choose Easy, Medium or Hard.',hint:'Press 1 Easy · 2 Medium · 3 Hard, then Space to start. Move the mouse or ↑ ↓ to control your paddle.',
@@ -436,46 +419,7 @@ reg({id:'tetra',name:'Block Drop',genre:'Puzzle',emoji:'🟦',tag:'puzzle',bg:'#
  }});
 
 /* ---- 12. DINO DASH runner ---- */
-reg({id:'runner',name:'Dino Dash',genre:'Runner',emoji:'🦖',tag:'arcade',bg:'#0c1322',
- desc:'Sprint, jump the cacti, duck the drones. The night never ends.',hint:'Space / ↑ / click to jump, ↓ to duck. Outrun as long as you can.',
- thumb(g){g.fillStyle='#0c1322';g.fillRect(0,0,900,560);g.fillStyle='#1a2742';g.fillRect(0,440,900,120);g.fillStyle='#90c09f';g.fillRect(140,360,60,80);g.fillStyle='#2bbf6a';for(const x of[520,640,760]){g.fillRect(x,390,24,50);g.fillRect(x-12,405,12,24);g.fillRect(x+24,405,12,24)}},
- make(api){let x,y,vy,duck,obs,spd,t,ground,dead;
-  ground=H-120;
-  function reset(){y=ground;vy=0;duck=false;obs=[];spd=360;t=0;dead=false;api.setScore(0)}
-  this.start=reset;
-  function jump(){if(y>=ground-1){vy=-680;beep(600,.08,'square',.04,900)}}
-  this.key=(c,d)=>{if(c==='Space'||c==='ArrowUp'||c==='KeyW'){if(d)jump()}if(c==='ArrowDown'||c==='KeyS')duck=d};
-  this.pointer=(x2,y2,type)=>{if(type==='down')jump()};
-  this.update=dt=>{if(dead)return;t+=dt;spd=360+Math.min(360,t*14);api.setScore(t*10);
-   vy+=2000*dt;y=Math.min(ground,y+vy*dt);
-   if(!obs.length||obs[obs.length-1].x<W-rr(260,460))obs.push(R()<.35?{x:W+20,y:ground-120,w:46,h:30,air:true}:{x:W+20,y:ground-rr(40,64),w:rr(20,38),h:rr(40,64),air:false});
-   for(const o of obs)o.x-=spd*dt;obs=obs.filter(o=>o.x>-60);
-   const ph=duck&&y>=ground-1?22:46,pw=34,pyy=y-ph;
-   for(const o of obs){if(60+pw>o.x&&60<o.x+o.w&&pyy+ph>o.y&&pyy<o.y+o.h){dead=true;noise(.3,.16,500,70);api.over('WIPEOUT','Distance '+Math.floor(t*10),'Score '+api.getScore());return}}};
-  this.render=g=>{g.fillStyle='#16203a';g.fillRect(0,ground+14,W,H-ground);g.strokeStyle='#2a3a5e';g.lineWidth=3;const off=(performance.now()/5)%60;g.beginPath();for(let xx=-off;xx<W;xx+=60){g.moveTo(xx,ground+40);g.lineTo(xx+30,ground+40)}g.stroke();
-   for(const o of obs){g.fillStyle=o.air?'#ff6ea0':'#2bbf6a';g.fillRect(o.x,o.y,o.w,o.h);if(o.air){g.fillStyle='#ffd23a';g.fillRect(o.x+8,o.y+10,8,8)}}
-   const ph=duck&&y>=ground-1?22:46;g.fillStyle='#90c09f';g.fillRect(60,y-ph,34,ph);g.fillStyle='#063';g.fillRect(84,y-ph+6,8,8);g.fillStyle='#90c09f';g.fillRect(90,y-ph+ (duck?2:8),14,10);
-   g.fillStyle='#8da0c0';g.font='700 15px system-ui';g.textAlign='right';g.fillText('m '+Math.floor(t*10),W-20,34);g.textAlign='left'};
- }});
-
 /* ---- 13. MOLE MASH whack ---- */
-reg({id:'whack',name:'Mole Mash',genre:'Reflex',emoji:'🔨',tag:'arcade',bg:'#0d1322',
- desc:'Bonk the glowing critters, dodge the bombs, beat the 30-second clock.',hint:'Click or tap the critters as they pop up. Avoid the red bombs!',
- thumb(g){g.fillStyle='#0d1322';g.fillRect(0,0,900,560);for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=150+c*170,y=130+r*140;g.fillStyle='#161f36';g.beginPath();g.ellipse(x,y+30,70,26,0,0,TAU);g.fill();if((r+c)%3===0){g.fillStyle='#90c09f';g.beginPath();g.arc(x,y,42,Math.PI,0);g.fill()}}},
- make(api){const cols=4,rows=3;let holes,time,spawnT,hits;
-  function reset(){holes=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)holes.push({x:150+c*(600/3),y:140+r*140,up:0,t:0,bomb:false,hit:false});time=30;spawnT=0;hits=0;api.setScore(0)}
-  this.start=reset;
-  this.update=dt=>{time-=dt;if(time<=0){api.over("TIME!",'Bonked '+hits,'Score '+api.getScore());return}
-   spawnT-=dt;if(spawnT<=0){spawnT=rr(.35,.8)-Math.min(.4,(30-time)*.012);const free=holes.filter(h=>h.up<=0);if(free.length){const h=free[ri(0,free.length-1)];h.up=.01;h.t=rr(.7,1.3);h.bomb=R()<.2;h.hit=false}}
-   for(const h of holes)if(h.up>0){h.up+=dt;if(h.up>h.t)h.up=0}};
-  this.pointer=(x,y,type)=>{if(type!=='down')return;for(const h of holes){if(h.up>0&&!h.hit&&Math.hypot(x-h.x,y-(h.y-10))<46){h.hit=true;h.up=0;if(h.bomb){api.add(-30);time=Math.max(0,time-3);noise(.3,.16,500,70)}else{hits++;api.add(25);beep(800,.08,'square',.05,1200)}return}}};
-  this.render=g=>{for(const h of holes){g.fillStyle='#101831';g.beginPath();g.ellipse(h.x,h.y+34,66,24,0,0,TAU);g.fill();
-    if(h.up>0){const pop=clamp(h.up/.12,0,1),yy=h.y+30-pop*56;g.save();g.beginPath();g.ellipse(h.x,h.y+30,60,22,0,0,TAU);g.clip();
-     g.fillStyle=h.bomb?'#ff3b5c':'#90c09f';g.beginPath();g.arc(h.x,yy,40,0,TAU);g.fill();g.fillStyle='#071018';g.beginPath();g.arc(h.x-13,yy-4,6,0,TAU);g.arc(h.x+13,yy-4,6,0,TAU);g.fill();
-     if(h.bomb){g.fillStyle='#ffd23a';g.font='900 26px system-ui';g.textAlign='center';g.fillText('✦',h.x,yy+8)}g.restore()}}
-   g.fillStyle='#8da0c0';g.font='800 18px system-ui';g.textAlign='center';g.fillStyle=time<6?'#ff4d6d':'#fff';g.fillText('⏱ '+Math.ceil(time)+'s',W/2,34);g.textAlign='left'};
- }});
-
 
 /* ---- 15. DEAD WAVE (the 3D FPS, loaded in its own page) ---- */
 reg({id:'deadwave',name:'Dead Wave',genre:'3D Zombie FPS',emoji:'🧟',tag:'shooter',bg:'#05070a',iframe:'deadwave.html',badge:'3D',
@@ -497,10 +441,6 @@ reg({id:'adventure',name:'Adventure Quest',genre:'Idle RPG',emoji:'⚔️',tag:'
 reg({id:'pitracer',name:'Pit Stop Racer',genre:'3D Racing',emoji:'🏁',tag:'arcade',bg:'#1b1f2a',iframe:'games3d/racer/index.html',badge:'3D',
  desc:'Three laps of arcade racing on three circuits. Drift the corners, use nitro, and pull into the pit box to repair damage.',
  thumb(g){g.fillStyle='#1b1f2a';g.fillRect(0,0,900,560);g.strokeStyle='#ffffff';g.lineWidth=22;g.beginPath();g.ellipse(450,290,300,190,0,0,TAU);g.stroke();g.strokeStyle='#ff7a1a';g.lineWidth=4;g.stroke();g.fillStyle='#ffd23a';g.fillRect(560,250,46,26);g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('PIT STOP RACER',450,520)}});
-
-reg({id:'skypatrol',name:'Sky Patrol',genre:'3D Dogfight',emoji:'✈️',tag:'arcade',bg:'#9fd3f2',iframe:'games3d/sky/index.html',badge:'3D',
- desc:'Fly a jet over an archipelago at war. Dogfight enemy jets, lock missiles, bomb-proof the cities, and fly the ring course.',
- thumb(g){g.fillStyle='#9fd3f2';g.fillRect(0,0,900,560);g.fillStyle='#1d5f9a';g.fillRect(0,330,900,230);g.fillStyle='#4f8a3d';g.beginPath();g.ellipse(300,330,220,70,0,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 54px system-ui';g.textAlign='center';g.fillText('SKY PATROL',450,250);g.fillStyle='#3c7fd1';g.beginPath();g.moveTo(620,200);g.lineTo(720,220);g.lineTo(620,240);g.lineTo(600,220);g.closePath();g.fill()}});
 
 reg({id:'skatepark',name:'Skate Park',genre:'3D Skateboarding',emoji:'🛹',tag:'arcade',bg:'#bcd9ef',iframe:'games3d/skate/index.html',badge:'3D',
  desc:'Skateboard a 3D park. Ollie, flip, spin and kickflip off ramps, grind the rails, manual the plaza, and chain clean landings for a combo. Ninety seconds on the clock.',
@@ -570,56 +510,8 @@ reg({id:'fight',name:'Duel',genre:'2-Player Fighting',emoji:'🥊',tag:'2player'
  }});
 
 /* ---- 19. TRON (2P local): Light Cycles ---- */
-reg({id:'tron',name:'Light Cycles',genre:'2-Player',emoji:'🏍️',tag:'2player',bg:'#05080f',
- desc:'Two bikes leave walls of light. Box your rival in without crashing. First to 5 wins.',hint:'P1 steers with W A S D, P2 with the arrow keys. Don’t hit any trail or the wall!',
- thumb(g){g.fillStyle='#05080f';g.fillRect(0,0,900,560);g.strokeStyle='#90c09f';g.lineWidth=5;g.beginPath();g.moveTo(120,420);g.lineTo(120,200);g.lineTo(400,200);g.lineTo(400,340);g.stroke();g.strokeStyle='#ff4d6d';g.beginPath();g.moveTo(780,140);g.lineTo(780,360);g.lineTo(520,360);g.lineTo(520,240);g.stroke();g.fillStyle='#90c09f';g.fillRect(392,332,16,16);g.fillStyle='#ff4d6d';g.fillRect(512,232,16,16)},
- make(api){const GS=12,CW=Math.floor(W/GS),CH=Math.floor((H-40)/GS),OY=40;
-  let grid,p1,p2,acc,speed,msg,msgT,w1,w2;
-  function newRound(){grid=new Int8Array(CW*CH);p1={x:8,y:(CH/2|0),dx:1,dy:0,alive:true};p2={x:CW-9,y:(CH/2|0),dx:-1,dy:0,alive:true};acc=0;speed=16;msg='';msgT=.8}
-  function reset(){w1=w2=0;newRound();api.setScore(0)}
-  this.start=reset;
-  this.key=(c,d)=>{if(!d)return;const t={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}[c];if(t&&(t[0]!==-p1.dx||t[1]!==-p1.dy)){p1.dx=t[0];p1.dy=t[1]}
-   const u={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c];if(u&&(u[0]!==-p2.dx||u[1]!==-p2.dy)){p2.dx=u[0];p2.dy=u[1]}};
-  function mv(p){const nx=p.x+p.dx,ny=p.y+p.dy;if(nx<0||ny<0||nx>=CW||ny>=CH||grid[ny*CW+nx]){p.alive=false;return}p.x=nx;p.y=ny;grid[ny*CW+nx]=p===p1?1:2}
-  this.update=dt=>{if(msgT>0){msgT-=dt;return}acc+=dt;const iv=1/speed;if(acc<iv)return;acc-=iv;speed=Math.min(34,speed+.03);
-   grid[p1.y*CW+p1.x]=1;grid[p2.y*CW+p2.x]=2;mv(p1);mv(p2);
-   if(p1.x===p2.x&&p1.y===p2.y){p1.alive=p2.alive=false}
-   if(!p1.alive||!p2.alive){let m;if(p1.alive&&!p2.alive){w1++;m='PLAYER 1 SCORES'}else if(p2.alive&&!p1.alive){w2++;m='PLAYER 2 SCORES'}else m='DRAW';
-    beep(200,.2,'sawtooth',.06,80);api.setScore(Math.max(w1,w2)*100);
-    if(w1>=5||w2>=5){api.over((w1>=5?'PLAYER 1':'PLAYER 2')+' WINS! 🏆',w1+' – '+w2,'Rematch?')}else{const keep=grid;newRound();msg=m+'   '+w1+' – '+w2;msgT=1.4}}};
-  this.render=g=>{g.fillStyle='#0a0f1c';g.fillRect(0,0,W,36);g.fillStyle='#90c09f';g.font='800 16px system-ui';g.textAlign='left';g.fillText('P1  '+w1,20,24);g.fillStyle='#ff4d6d';g.textAlign='right';g.fillText(w2+'  P2',W-20,24);g.textAlign='left';
-   g.strokeStyle='#1a2740';g.lineWidth=2;g.strokeRect(1,OY+1,CW*GS-2,CH*GS-2);
-   for(let i=0;i<grid.length;i++)if(grid[i]){g.fillStyle=grid[i]===1?'#1d7a6b':'#8a2436';g.fillRect((i%CW)*GS,OY+((i/CW|0))*GS,GS-1,GS-1)}
-   for(const[p,c]of[[p1,'#90c09f'],[p2,'#ff4d6d']])if(p.alive){g.save();g.shadowColor=c;g.shadowBlur=12;g.fillStyle=c;g.fillRect(p.x*GS-1,OY+p.y*GS-1,GS+1,GS+1);g.restore()}
-   if(msgT>0&&msg){g.fillStyle='#fff';g.font='900 32px system-ui';g.textAlign='center';g.fillText(msg,W/2,H/2);g.textAlign='left'}};
- }});
-
 /* ---- 20. CREATE: Pixel Paint ---- */
 /* ---- 21. CREATE: Beat Maker ---- */
-reg({id:'beat',name:'Beat Maker',genre:'Music Toy',emoji:'🎵',tag:'create',bg:'#0c0f1e',tool:true,
- desc:'A 16-step drum machine. Tap cells to build a loop and hit play — make it groove.',hint:'Click cells to toggle beats. ▶ plays the loop, ■ stops, ⟳ clears. Drag the tempo slider.',
- thumb(g){g.fillStyle='#0c0f1e';g.fillRect(0,0,900,560);const cs=['#ff4d6d','#ffb24d','#90c09f','#5f9a78'];for(let r=0;r<4;r++)for(let c=0;c<16;c++){g.fillStyle=(c%4===0)?(r+c)%3?'#1a2238':cs[r]:((r*5+c*3)%4===0?cs[r]:'#161d31');g.fillRect(120+c*44,150+r*70,38,56)}},
- make(api){const rows=[['Kick','#ff4d6d'],['Snare','#ffb24d'],['Hat','#90c09f'],['Tom','#5f9a78'],['Clap','#ff6ea0']],N=16;
-  let grid,playing,step,acc,bpm,OX,OY,CW2,CH2;OX=130;OY=120;CW2=44;CH2=62;
-  function reset(){grid=rows.map(()=>new Array(N).fill(false));playing=false;step=0;acc=0;bpm=120}
-  this.start=reset;
-  function sound(r){if(r===0){noise(.18,.5,200,40);beep(80,.18,'sine',.3,40)}else if(r===1){noise(.16,.4,2000,400,'bandpass')}else if(r===2){noise(.05,.25,9000,6000,'highpass')}else if(r===3){beep(180,.18,'sine',.25,90)}else{noise(.1,.4,1600,900,'bandpass')}}
-  this.pointer=(x,y,type)=>{if(type!=='down')return;
-   // transport
-   if(y>H-70){if(x<90){playing=!playing;step=0;acc=0;beep(600,.05,'sine',.04)}else if(x<170){playing=false;step=0}else if(x<250){reset()}
-    else if(x>300&&x<760){bpm=Math.round(60+(x-300)/460*180)}return}
-   const c=Math.floor((x-OX)/CW2),r=Math.floor((y-OY)/CH2);if(r>=0&&r<rows.length&&c>=0&&c<N){grid[r][c]=!grid[r][c];if(grid[r][c]){sound(r);api.add(10)}}};
-  this.update=dt=>{if(!playing)return;acc+=dt;const iv=60/bpm/4;if(acc>=iv){acc-=iv;step=(step+1)%N;for(let r=0;r<rows.length;r++)if(grid[r][step])sound(r)}};
-  this.render=g=>{g.fillStyle='#e8ecf5';g.font='800 15px system-ui';g.textAlign='left';
-   rows.forEach((row,r)=>{g.fillStyle='#9fb0cc';g.fillText(row[0],OX-95,OY+r*CH2+36);
-    for(let c=0;c<N;c++){const on=grid[r][c],hl=playing&&c===step;g.fillStyle=on?row[1]:(c%4===0?'#1a2238':'#131a2c');rnd(OX+c*CW2+3,OY+r*CH2+3,CW2-6,CH2-6,6);g.fill();if(hl){g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}});
-   // transport bar
-   g.fillStyle='#0c0f18';g.fillRect(0,H-70,W,70);
-   const btn=(x,w,t,c)=>{g.fillStyle=c||'#182238';rnd(x,H-56,w,40,8);g.fill();g.fillStyle='#fff';g.font='20px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x+w/2,H-35);g.textAlign='left';g.textBaseline='alphabetic'};
-   btn(14,66,playing?'⏸':'▶',playing?'#2bbf6a':'#182238');btn(90,66,'■');btn(166,66,'⟳');
-   g.fillStyle='#2a3350';rnd(300,H-42,460,12,6);g.fill();g.fillStyle='#90c09f';const hx=300+(bpm-60)/180*460;g.beginPath();g.arc(hx,H-36,10,0,TAU);g.fill();g.fillStyle='#9fb0cc';g.font='700 14px system-ui';g.fillText(bpm+' BPM',770,H-31)};
- }});
-
 /* ---- 22. CREATE: Sand Box ---- */
 reg({id:'sand',name:'Sand Box',genre:'Physics Toy',emoji:'⏳',tag:'create',bg:'#0a0a12',tool:true,
  desc:'Pour sand, water, and firework-dust and watch it tumble and settle. Pure fidget fuel.',hint:'Click and drag to drop material. Pick sand / water / stone / spark from the bar. 🗑 clears.',
@@ -646,50 +538,6 @@ reg({id:'sand',name:'Sand Box',genre:'Physics Toy',emoji:'⏳',tag:'create',bg:'
  }});
 
 /* ---- 23. TRIVIA: Brain Blitz ---- */
-reg({id:'quiz',name:'Brain Blitz',genre:'Trivia',emoji:'🧠',tag:'brain',bg:'#0b1020',
- desc:'Fast-fire general-knowledge trivia. Answer before the timer drains for bonus points.',hint:'Click the answer you think is right. Faster answers score more. One wrong ends the run.',
- thumb(g){g.fillStyle='#0b1020';g.fillRect(0,0,900,560);g.fillStyle='#90c09f';g.font='900 120px system-ui';g.textAlign='center';g.fillText('?',450,250);const cs=['#ff4d6d','#ffb24d','#90c09f','#4da6ff'];for(let i=0;i<4;i++){g.fillStyle=cs[i];rnd(140+(i%2)*340,330+(i>1?90:0),300,70,12);g.fill()}},
- make(api){const BANK=[
-   ['What planet is known as the Red Planet?',['Mars','Venus','Jupiter','Mercury'],0],
-   ['How many continents are there on Earth?',['7','5','6','8'],0],
-   ['What is the largest mammal?',['Blue whale','Elephant','Giraffe','Orca'],0],
-   ['Which language has the most native speakers?',['Mandarin Chinese','English','Spanish','Hindi'],0],
-   ['What gas do plants mainly absorb?',['Carbon dioxide','Oxygen','Nitrogen','Helium'],0],
-   ['How many sides does a hexagon have?',['6','5','7','8'],0],
-   ['What is the hardest natural substance?',['Diamond','Gold','Iron','Quartz'],0],
-   ['Which ocean is the largest?',['Pacific','Atlantic','Indian','Arctic'],0],
-   ['What is H2O commonly known as?',['Water','Salt','Oxygen','Hydrogen'],0],
-   ['Who painted the Mona Lisa?',['Leonardo da Vinci','Picasso','Van Gogh','Michelangelo'],0],
-   ['How many legs does a spider have?',['8','6','10','4'],0],
-   ['What is the smallest prime number?',['2','1','3','0'],0],
-   ['Which planet is closest to the Sun?',['Mercury','Venus','Earth','Mars'],0],
-   ['What do bees collect from flowers?',['Nectar','Water','Seeds','Pollenade'],0],
-   ['How many minutes are in an hour?',['60','30','100','90'],0],
-   ['What is the capital of Japan?',['Tokyo','Kyoto','Osaka','Seoul'],0],
-   ['Which is a programming language?',['Python','Cobra','Viper','Mamba'],0],
-   ['What force pulls objects toward Earth?',['Gravity','Magnetism','Friction','Tension'],0],
-   ['How many colours in a rainbow?',['7','6','5','8'],0],
-   ['What is frozen water called?',['Ice','Steam','Mist','Snowball'],0]];
-  let q,order,idx,streak,qTime,choices,picked,pickT,flash;
-  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
-  function nextQ(){if(idx>=order.length){order=shuffle(order)}const b=BANK[order[idx%order.length]];idx++;q=b[0];const opts=b[1].map((t,i)=>[t,i===b[2]]);shuffle(opts);choices=opts;qTime=8;picked=-1;pickT=0}
-  function reset(){order=shuffle([...Array(BANK.length).keys()]);idx=0;streak=0;flash=0;nextQ();api.setScore(0)}
-  this.start=reset;
-  this.update=dt=>{flash=Math.max(0,flash-dt);if(picked>=0){pickT-=dt;if(pickT<=0){if(choices[picked][1]){nextQ()}else{api.over('WRONG!','Streak '+streak,'Score '+api.getScore())}}return}
-   qTime-=dt;if(qTime<=0){api.over("TIME'S UP",'Streak '+streak,'Score '+api.getScore())}};
-  this.pointer=(x,y,type)=>{if(type!=='down'||picked>=0||!running)return;for(let i=0;i<4;i++){const bx=140+(i%2)*(W-280-40)/1+20*(i%2),by=300+(i>1?96:0),bw=(W-300)/2,bh=78;const X=160+(i%2)*(bw+20),Y=300+(i>1?96:0);
-    if(x>X&&x<X+bw&&y>Y&&y<Y+bh){picked=i;pickT=.7;if(choices[i][1]){streak++;const bonus=Math.round(qTime*20);api.add(100+bonus+streak*10);beep(800,.12,'sine',.05,1300)}else{noise(.3,.14,500,80);beep(160,.2,'sawtooth',.05,70)}return}}};
-  this.render=g=>{g.fillStyle='#0b1020';g.fillRect(0,0,W,H);
-   g.fillStyle='#223';g.fillRect(0,0,W,8);g.fillStyle=qTime<3?'#ff4d6d':'#90c09f';g.fillRect(0,0,W*clamp(qTime/8),8);
-   g.fillStyle='#fff';g.font='800 28px system-ui';g.textAlign='center';wrap(g,q,W/2,110,W-160,34);
-   g.font='700 16px system-ui';g.fillStyle='#9fb0cc';g.fillText('Streak '+streak,W/2,160);
-   const bw=(W-300)/2,bh=78,cs=['#ff4d6d','#ffb24d','#90c09f','#4da6ff'];
-   for(let i=0;i<4;i++){const X=160+(i%2)*(bw+20),Y=300+(i>1?96:0);let c=cs[i];if(picked>=0){if(choices[i][1])c='#2bbf6a';else if(i===picked)c='#c0314a';else c='#2a3350'}
-    g.fillStyle=c;rnd(X,Y,bw,bh,12);g.fill();g.fillStyle='#071018';g.font='800 20px system-ui';g.textAlign='center';g.textBaseline='middle';wrap(g,choices[i][0],X+bw/2,Y+bh/2,bw-30,24);g.textBaseline='alphabetic'}
-   g.textAlign='left'};
-  function wrap(g,text,cx,cy,maxw,lh){const words=(text+'').split(' '),lines=[];let line='';for(const w of words){if(g.measureText(line+w).width>maxw&&line){lines.push(line);line=w+' '}else line+=w+' '}lines.push(line);const sy=cy-(lines.length-1)*lh/2;lines.forEach((l,i)=>g.fillText(l.trim(),cx,sy+i*lh))}
- }});
-
 /* ---- 24. CHATBOT: XenBot ---- */
 reg({id:'chatbot',name:'XenBot',genre:'Chatbot',emoji:'💬',tag:'app',dom:true,bg:'#0b1020',
  desc:'A chatty little AI buddy. Ask it things, tell it jokes, or just say hi — it talks back.',
@@ -3109,63 +2957,6 @@ reg({id:'lanehop',name:'Crossy Roads',genre:'Crossing',emoji:'🐸',tag:'arcade'
  }});
 
 /* ---- 28. TAC ATTACK: tic-tac-toe vs an unbeatable CPU ---- */
-reg({id:'tacattack',name:'Tac Attack',genre:'Strategy',emoji:'❌',tag:'strategy',bg:'#0c1222',
- desc:'Tic-tac-toe against a CPU that never misses. Win rounds to build your score.',
- hint:'Click an empty square to place your X. The CPU answers with O. Wins are worth 100, draws 25.',
- thumb(g){g.fillStyle='#0c1222';g.fillRect(0,0,900,560);g.strokeStyle='#90c09f';g.lineWidth=8;g.lineCap='round';for(const x of[380,520])gLine(g,x,140,x,460);for(const y of[260,340])gLine(g,260,y,640,y);g.strokeStyle='#ff4d6d';g.lineWidth=12;gLine(g,290,170,350,230);gLine(g,350,170,290,230);g.strokeStyle='#4da6ff';g.beginPath();g.arc(560,200,28,0,TAU);g.stroke()},
- make(api){
-  const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const BX=300,BY=110,CS=100;
-  let board,phase,t,msg,wins,losses,draws;
-  const winner=b=>{for(const[a,c,d]of LINES)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return b.every(v=>v)?'draw':null};
-  function minimax(b,isO,depth){
-    const w=winner(b);
-    if(w==='O')return 10-depth;if(w==='X')return depth-10;if(w==='draw')return 0;
-    let best=isO?-Infinity:Infinity;
-    for(let i=0;i<9;i++)if(!b[i]){b[i]=isO?'O':'X';const v=minimax(b,!isO,depth+1);b[i]='';best=isO?Math.max(best,v):Math.min(best,v)}
-    return best;
-  }
-  function cpuMove(){
-    let best=-Infinity,pick=-1;
-    for(let i=0;i<9;i++)if(!board[i]){board[i]='O';const v=minimax(board,false,1);board[i]='';if(v>best){best=v;pick=i}}
-    board[pick]='O';
-  }
-  function newRound(){board=Array(9).fill('');phase='play';msg='Your move (X)'}
-  function reset(){wins=0;losses=0;draws=0;api.setScore(0);newRound()}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{
-    if(type!=='down'||phase!=='play')return;
-    const c=Math.floor((x-BX)/CS),r=Math.floor((y-BY)/CS);
-    if(c<0||c>2||r<0||r>2)return;
-    const i=r*3+c;if(board[i])return;
-    board[i]='X';api.beep(700,.08,'sine',.05);
-    const w=winner(board);
-    if(w){finish(w);return}
-    phase='cpu';t=.45;
-  };
-  function finish(w){
-    if(w==='X'){wins++;api.add(100);msg='You win this round!'}
-    else if(w==='O'){losses++;msg='The CPU wins this round'}
-    else{draws++;api.add(25);msg='Draw'}
-    phase='end';t=1.8;
-  }
-  this.update=dt=>{
-    if(phase==='cpu'){t-=dt;if(t<=0){cpuMove();const w=winner(board);if(w){finish(w)}else{phase='play';msg='Your move (X)'}}}
-    else if(phase==='end'){t-=dt;if(t<=0)newRound()}
-  };
-  function line(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
-  this.render=g=>{
-    g.strokeStyle='#90c09f';g.lineWidth=8;g.lineCap='round';
-    for(let k=1;k<3;k++){line(g,BX+k*CS,BY+10,BX+k*CS,BY+3*CS-10);line(g,BX+10,BY+k*CS,BX+3*CS-10,BY+k*CS)}
-    for(let i=0;i<9;i++){const c=i%3,r=Math.floor(i/3),cx=BX+c*CS+CS/2,cy=BY+r*CS+CS/2;
-      if(board[i]==='X'){g.strokeStyle='#ff4d6d';g.lineWidth=10;line(g,cx-32,cy-32,cx+32,cy+32);line(g,cx+32,cy-32,cx-32,cy+32)}
-      else if(board[i]==='O'){g.strokeStyle='#4da6ff';g.lineWidth=10;g.beginPath();g.arc(cx,cy,32,0,TAU);g.stroke()}}
-    g.fillStyle='#fff';g.font='800 22px system-ui';g.textAlign='center';
-    g.fillText(msg,W/2,BY+3*CS+50);
-    g.fillStyle='#8da0c0';g.font='700 16px system-ui';g.fillText('Wins '+wins+'   Losses '+losses+'   Draws '+draws,W/2,BY+3*CS+80);g.textAlign='left';
-  };
- }});
-
 
 /* ---- 30. TYPING BLITZ: type the falling words ---- */
 reg({id:'typing',name:'Typing Blitz',genre:'Typing',emoji:'⌨️',tag:'arcade',bg:'#0d1020',
@@ -3283,138 +3074,11 @@ reg({id:'stroop',name:'Color Match',genre:'Reflex',emoji:'🌈',tag:'brain',bg:'
 
 
 /* ---- BATTLESHIP vs CPU ---- */
-reg({id:'battleship',name:'Battleship',genre:'Strategy',emoji:'🚢',tag:'strategy',bg:'#071522',
- desc:'Sink the CPU fleet before it sinks yours. Your fleet is on the left, the enemy waters on the right.',
- hint:'Click a square on the enemy grid (right) to fire. The CPU fires back on your grid.',
- make(api){
-  const N=8,CS=46,LX=70,RX=W-70-N*CS,GY=120;
-  const SHIPS=[5,4,3,3,2];
-  let mine,theirs,myShots,cpuShots,over,msg;
-  function place(){const g=Array(N*N).fill(0);
-    for(const L of SHIPS){let ok=false;while(!ok){const h=Math.random()<.5;const x=Math.floor(Math.random()*(h?N-L+1:N)),y=Math.floor(Math.random()*(h?N:N-L+1));
-      const cells=[];for(let k=0;k<L;k++)cells.push(h?(y*N+x+k):((y+k)*N+x));
-      if(cells.every(c=>!g[c])){cells.forEach(c=>g[c]=1);ok=true}}}
-    return g}
-  function reset(){mine=place();theirs=place();myShots=Array(N*N).fill(0);cpuShots=Array(N*N).fill(0);over=false;msg='Your turn: fire at the enemy grid';api.setScore(0)}
-  this.start=reset;
-  const left=g=>g.filter(v=>v===1).length;
-  this.pointer=(x,y,type)=>{
-    if(type!=='down'||over)return;
-    const cx=Math.floor((x-RX)/CS),cy=Math.floor((y-GY)/CS);
-    if(cx<0||cy<0||cx>=N||cy>=N)return;
-    const i=cy*N+cx;if(myShots[i])return;
-    myShots[i]=1;
-    if(theirs[i]===1){theirs[i]=2;api.add(50);msg='HIT!';api.beep(700,.15,'sawtooth',.06,120)}
-    else{msg='Miss';api.beep(300,.08,'sine',.04)}
-    if(left(theirs)===0){over=true;api.over('YOU WIN!','The enemy fleet is sunk','Score '+api.getScore());return}
-    // CPU answers
-    let j;do{j=Math.floor(Math.random()*N*N)}while(cpuShots[j]);cpuShots[j]=1;
-    if(mine[j]===1){mine[j]=2;msg+'';if(left(mine)===0){over=true;api.over('DEFEAT','Your fleet was sunk','Score '+api.getScore())}}
-  };
-  this.update=()=>{};
-  function grid(g,b,ox,hide,shots){
-    for(let i=0;i<N*N;i++){const x=ox+(i%N)*CS,y=GY+((i/N)|0)*CS;
-      g.fillStyle='#0f3a5a';g.fillRect(x,y,CS-2,CS-2);
-      const v=b[i];
-      if(v===2){g.fillStyle='#ff4d6d';g.beginPath();g.arc(x+CS/2,y+CS/2,CS/4,0,TAU);g.fill()}
-      else if(v===1&&!hide){g.fillStyle='#8da0c0';g.fillRect(x+6,y+6,CS-14,CS-14)}
-      else if(shots[i]&&v===0){g.fillStyle='#4da6ff';g.beginPath();g.arc(x+CS/2,y+CS/2,5,0,TAU);g.fill()}
-    }
-  }
-  this.render=g=>{
-    g.fillStyle='#fff';g.font='800 18px system-ui';g.textAlign='center';
-    g.fillText('YOUR FLEET',LX+N*CS/2,GY-22);g.fillText('ENEMY WATERS',RX+N*CS/2,GY-22);
-    grid(g,mine,LX,false,cpuShots);grid(g,theirs,RX,true,myShots);
-    g.fillStyle='#ffe14d';g.font='700 20px system-ui';g.fillText(msg,W/2,H-40);g.textAlign='left';
-  };
- }});
-
 
 /* ---- TANK BATTLE (2P local) ---- */
-reg({id:'tanks',name:'Tank Battle',genre:'2-Player Shooter',emoji:'🛡️',tag:'2player',bg:'#1a2010',
- desc:'Top-down tank duel. Dodge, bounce your shots off walls, and blast your rival. First to 5 rounds wins.',
- hint:'P1: WASD move, F fire.  P2: arrow keys move, Enter fire. Shots bounce once off walls.',
- make(api){
-  const CS=40,CW=W/CS|0,CH=(H-60)/CS|0;
-  let wall,t1,t2,bullets,round,w1,w2,over,hold={};
-  function mkWalls(){wall=Array(CW*CH).fill(0);for(let i=0;i<22;i++){const x=2+Math.floor(Math.random()*(CW-4)),y=2+Math.floor(Math.random()*(CH-4));wall[y*CW+x]=1;if(Math.random()<.5)wall[y*CW+x+1]=1}
-    for(let x=0;x<CW;x++){wall[x]=1;wall[(CH-1)*CW+x]=1}for(let y=0;y<CH;y++){wall[y*CW]=1;wall[y*CW+CW-1]=1}
-    for(const[x,y]of[[1,CH/2|0],[CW-2,CH/2|0]])wall[y*CW+x]=0;}
-  function free(x,y){const c=Math.floor(x/CS),r=Math.floor(y/CS);return c>=0&&r>=0&&c<CW&&r<CH&&!wall[r*CW+c]}
-  function newRound(){mkWalls();t1={x:CS*1.5,y:CS*(CH/2),a:0,cd:0,hp:1};t2={x:W-CS*1.5,y:CS*(CH/2),a:Math.PI,cd:0,hp:1};bullets=[];over=false}
-  function reset(){round=1;w1=0;w2=0;api.setScore(0);newRound()}
-  this.start=reset;
-  this.key=(c,d)=>{hold[c]=d;if(!d)return;
-    if(c==='KeyF')fire(t1,1);if(c==='Enter')fire(t2,2)};
-  function fire(t,who){if(t.cd>0||!t.hp||over)return;t.cd=.5;api.beep(200,.08,'square',.04);
-    bullets.push({x:t.x+Math.cos(t.a)*22,y:t.y+Math.sin(t.a)*22,vx:Math.cos(t.a)*420,vy:Math.sin(t.a)*420,bounce:1,who})}
-  this.pointer=()=>{};
-  this.update=dt=>{
-    if(over)return;
-    for(const[t,up,dn,lf,rt,ccw,cw]of[[t1,'KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE'],[t2,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftRight','ControlRight']]){
-      if(!t.hp)continue;
-      t.cd-=dt;const ms=130*dt,rs=2.6*dt;
-      if(hold[lf])t.a-=rs;if(hold[rt])t.a+=rs;
-      let dx=0,dy=0;if(hold[up])dy-=1;if(hold[dn])dy+=1;
-      if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l}
-      if(hold[up]){const nx=t.x+Math.cos(t.a)*ms,ny=t.y+Math.sin(t.a)*ms;if(free(nx,t.y))t.x=nx;if(free(t.x,ny))t.y=ny}
-      if(hold[dn]){const nx=t.x-Math.cos(t.a)*ms*.6,ny=t.y-Math.sin(t.a)*ms*.6;if(free(nx,t.y))t.x=nx;if(free(t.x,ny))t.y=ny}
-    }
-    for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];
-      const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt;
-      if(!free(nx,b.y)){b.vx=-b.vx;b.bounce--}if(!free(b.x,ny)){b.vy=-b.vy;b.bounce--}
-      b.x+=b.vx*dt;b.y+=b.vy*dt;
-      for(const t of[t1,t2]){if(t.hp&&Math.hypot(b.x-t.x,b.y-t.y)<16&&!(b.who===(t===t1?1:2)&&b.bounce===1)){t.hp=0;bullets.splice(i,1);
-        if(t===t1)w2++;else w1++;api.add(100);
-        if(w1>=5||w2>=5){over=true;api.over(w1>=5?'PLAYER 1 WINS!':'PLAYER 2 WINS!',w1+' – '+w2,'Score '+api.getScore())}
-        else{over=true;setTimeout(()=>{if(w1<5&&w2<5)newRound()},1200)}
-        break}}
-      if(!bullets[i])continue;
-      if(b.bounce<0||b.x<0||b.y<0||b.x>W||b.y>H)bullets.splice(i,1);
-    }
-  };
-  this.render=g=>{
-    for(let r=0;r<CH;r++)for(let c=0;c<CW;c++){if(wall[r*CW+c]){g.fillStyle='#5a4a30';g.fillRect(c*CS,r*CS,CS,CS);g.fillStyle='#4a3c26';g.fillRect(c*CS+4,r*CS+4,CS-8,CS-8)}}
-    for(const[t,col]of[[t1,'#90c09f'],[t2,'#ff4d6d']]){if(!t.hp)continue;
-      g.save();g.translate(t.x,t.y);g.rotate(t.a);g.fillStyle=col;g.fillRect(-16,-14,32,28);g.fillStyle='#222';g.fillRect(8,-4,18,8);g.restore();
-      g.fillStyle=col;g.beginPath();g.arc(t.x,t.y,6,0,TAU);g.fill()}
-    g.fillStyle='#ffe14d';for(const b of bullets){g.beginPath();g.arc(b.x,b.y,4,0,TAU);g.fill()}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='center';g.fillText('P1 '+w1+'  –  '+w2+' P2',W/2,30);g.textAlign='left';
-  };
- }});
-
 
 
 /* ---- DOODLE HOP ---- */
-reg({id:'doodle',name:'Doodle Hop',genre:'Arcade',emoji:'🦘',tag:'arcade',bg:'#0f1a2e',
- desc:'Bounce up an endless tower of platforms. Every platform higher than the last. Don’t fall!',
- hint:'Move the mouse or use ← → to steer. Land on platforms to bounce.',
- make(api){
-  let p,plats,top,score,mx;
-  function reset(){p={x:W/2,y:H-120,vy:-700};plats=[{x:W/2-50,y:H-70,w:110,h:14}];for(let y=H-170;y>-200;y-=rr(70,110))plats.push({x:rr(20,W-120),y,w:rr(70,110),h:14});top=0;score=0;api.setScore(0)}
-  this.start=reset;
-  this.key=()=>{};
-  this.pointer=(x)=>{mx=x};
-  this.update=dt=>{
-    if(keys_lr('ArrowLeft'))p.x-=420*dt;if(keys_lr('ArrowRight'))p.x+=420*dt;
-    if(mx!==undefined)p.x+=clamp(mx-p.x,-420*dt,420*dt);
-    if(p.x<-20)p.x=W+10;if(p.x>W+20)p.x=-10;
-    const prev=p.y;p.vy+=1100*dt;p.y+=p.vy*dt;
-    if(p.vy>0)for(const q of plats){if(p.x>q.x&&p.x<q.x+q.w&&prev<=q.y&&p.y>=q.y){p.y=q.y;p.vy=-760;api.beep(700,.05,'sine',.04);break}}
-    if(p.y<H*.4){const d=H*.4-p.y;p.y=H*.4;top+=d;for(const q of plats)q.y+=d;
-      if(top>score){api.add(Math.round(d));score=top}
-      for(let i=plats.length-1;i>=0;i--)if(plats[i].y>H)plats.splice(i,1);
-      while(plats.length<12){const last=Math.min(...plats.map(q=>q.y));plats.push({x:rr(20,W-120),y:last-rr(70,110),w:rr(70,110),h:14})}}
-    if(p.y>H+60){api.over('FELL!','Height '+Math.round(top),'Score '+api.getScore())}
-  };
-  const keys_lr=c=>!!api.keys[c];
-  this.render=g=>{
-    g.fillStyle='#4da6ff';for(const q of plats)rnd(q.x,q.y,q.w,q.h,6),g.fill();
-    g.fillStyle='#ffe14d';g.beginPath();g.arc(p.x,p.y-12,14,0,TAU);g.fill();g.fillStyle='#222';g.fillRect(p.x-6,p.y-16,4,4);g.fillRect(p.x+4,p.y-16,4,4);
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.fillText('Height '+Math.round(top),16,30);
-  };
- }});
-
 
 /* ---- DODGE ARENA ---- */
 reg({id:'dodge',name:'Dodge Arena',genre:'Survival',emoji:'⚪',tag:'arcade',bg:'#0a0f1c',
@@ -3616,38 +3280,6 @@ reg({id:'darts',name:'Dart Dash',genre:'Sports',emoji:'🎯',tag:'arcade',bg:'#1
 
 
 /* ---- PINBALL ---- */
-reg({id:'pinball',name:'Pinball',genre:'Arcade',emoji:'🎰',tag:'arcade',bg:'#100818',
- desc:'Keep the ball in play with the flippers. Hit the bumpers to rack up points.',
- hint:'Left flipper: Z or A. Right flipper: / or D. Space launches the ball.',
- make(api){
-  let b,bumpers,lf,rf,launched,lives;
-  const BUMP=[[300,200],[500,200],[400,300],[260,320],[540,320]];
-  function reset(){b={x:W-40,y:H-80,vx:0,vy:0};bumpers=BUMP.map(([x,y])=>({x,y,r:28,flash:0}));lf=0;rf=0;launched=false;lives=3;api.setScore(0)}
-  this.start=reset;
-  this.key=(c,d)=>{if(c==='KeyZ'||c==='KeyA')lf=d?1:0;if(c==='KeyX'||c==='KeyD'||c==='Slash')rf=d?1:0;if(c==='Space'&&d&&!launched){launched=true;b.vy=-900}};
-  this.pointer=()=>{};
-  const FL={l:{x:330,y:H-70,ang:0},r:{x:470,y:H-70,ang:0}};
-  this.update=dt=>{
-    const tl=lf?-.8:.5,tr=rf?.8:-.5;FL.l.ang+=(tl-FL.l.ang)*Math.min(1,dt*20);FL.r.ang+=(tr-FL.r.ang)*Math.min(1,dt*20);
-    if(!launched){b.x=W-40;b.y=H-80;return}
-    b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(b.x<12){b.x=12;b.vx=Math.abs(b.vx)}if(b.x>W-12){b.x=W-12;b.vx=-Math.abs(b.vx)}if(b.y<12){b.y=12;b.vy=Math.abs(b.vy)}
-    for(const bp of bumpers){const d=Math.hypot(b.x-bp.x,b.y-bp.y);if(d<bp.r+10){const nx=(b.x-bp.x)/d,ny=(b.y-bp.y)/d;const vn=b.vx*nx+b.vy*ny;b.vx-=2*vn*nx;b.vy-=2*vn*ny;b.vx+=nx*120;b.vy+=ny*120;b.x=bp.x+nx*(bp.r+10);b.y=bp.y+ny*(bp.r+10);bp.flash=.25;api.add(50);api.beep(700,.05,'square',.04)}}
-    for(const f of[FL.l,FL.r]){const side=f===FL.l?1:-1;const ext=f===FL.l?lf:rf;
-      if(Math.abs(b.x-f.x)<60&&Math.abs(b.y-f.y)<14&&b.vy>0&&ext){b.vy=-820;b.vx=(b.x-f.x)*4;api.beep(500,.05,'sine',.05)}}
-    if(b.y>H-6){lives--;launched=false;api.beep(160,.3,'sawtooth',.05,70);if(lives<=0){api.over('GAME OVER','Balls used up','Score '+api.getScore());return}b.vx=0;b.vy=0}
-    for(const bp of bumpers)bp.flash=Math.max(0,bp.flash-dt);
-  };
-  this.render=g=>{
-    g.strokeStyle='#ff4d6d';g.lineWidth=6;g.beginPath();g.moveTo(0,H);g.lineTo(0,0);g.lineTo(W,0);g.lineTo(W,H);g.stroke();
-    for(const bp of bumpers){g.fillStyle=bp.flash>0?'#fff':'#b06dff';g.beginPath();g.arc(bp.x,bp.y,bp.r,0,TAU);g.fill()}
-    g.fillStyle='#ffe14d';g.save();g.translate(FL.l.x,FL.l.y);g.rotate(FL.l.ang);rnd(-60,-7,120,14,6);g.fill();g.restore();
-    g.save();g.translate(FL.r.x,FL.r.y);g.rotate(FL.r.ang);rnd(-60,-7,120,14,6);g.fill();g.restore();
-    g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,9,0,TAU);g.fill();
-    g.fillStyle='#fff';g.font='700 16px system-ui';g.textAlign='left';g.fillText('Balls '+lives,16,28);g.textAlign='left';
-  };
- }});
-
 /* ---- BLACKJACK vs DEALER ---- */
 reg({id:'blackjack',name:'Blackjack',genre:'Card Game',emoji:'🂡',tag:'brain',bg:'#0d3d24',
  desc:'Get closer to 21 than the dealer without going over. Win 100 points per hand you beat the dealer.',
@@ -3830,38 +3462,6 @@ reg({id:'golf',name:'Mini Golf',genre:'Sports',emoji:'⛳',tag:'arcade',bg:'#0d3
 
 
 /* ---- HANGMAN ---- */
-reg({id:'hangman',name:'Hangman',genre:'Word Game',emoji:'🔤',tag:'brain',bg:'#101418',
- desc:'Guess the hidden word one letter at a time before you run out of guesses.',
- hint:'Type letters on your keyboard. Six wrong guesses and the round is lost.',
- make(api){
-  const WORDS=['planet','rocket','castle','dragon','jungle','garden','window','coffee','orbit','laser','thunder','magnet','puzzle','galaxy','pirate','shadow','monster','kitten','bubble','rainbow'];
-  let word,guessed,wrong,won,lost,rounds;
-  function newWord(){word=WORDS[Math.floor(Math.random()*WORDS.length)];guessed=new Set();wrong=0}
-  function reset(){rounds=0;newWord();api.setScore(0)}
-  this.start=reset;
-  this.key=(c,d)=>{if(!d)return;const m=/^Key([A-Z])$/.exec(c);if(!m)return;const l=m[1].toLowerCase();
-    if(guessed.has(l))return;guessed.add(l);
-    if(word.includes(l)){api.add(10);api.beep(800,.05,'sine',.04)}
-    else{wrong++;api.beep(160,.1,'square',.04);
-      if(wrong>=6){api.over('HANGED!','The word was: '+word,'Score '+api.getScore());return}}
-    if([...word].every(ch=>guessed.has(ch))){rounds++;api.add(100);newWord()}};
-  this.pointer=()=>{};this.update=()=>{};
-  this.render=g=>{
-    const bx=W/2-200,by=420;g.strokeStyle='#e8e8e8';g.lineWidth=5;
-    g.beginPath();g.moveTo(bx-60,by);g.lineTo(bx+60,by);g.moveTo(bx,by);g.lineTo(bx,by-240);g.lineTo(bx+120,by-240);g.lineTo(bx+120,by-200);g.stroke();
-    if(wrong>0){g.beginPath();g.arc(bx+120,by-180,20,0,TAU);g.stroke()}
-    if(wrong>1){g.beginPath();g.moveTo(bx+120,by-160);g.lineTo(bx+120,by-100);g.stroke()}
-    if(wrong>2){g.beginPath();g.moveTo(bx+120,by-140);g.lineTo(bx+90,by-110);g.stroke()}
-    if(wrong>3){g.beginPath();g.moveTo(bx+120,by-140);g.lineTo(bx+150,by-110);g.stroke()}
-    if(wrong>4){g.beginPath();g.moveTo(bx+120,by-100);g.lineTo(bx+95,by-60);g.stroke()}
-    if(wrong>5){g.beginPath();g.moveTo(bx+120,by-100);g.lineTo(bx+145,by-60);g.stroke()}
-    g.fillStyle='#fff';g.font='800 48px ui-monospace,monospace';g.textAlign='center';
-    g.fillText([...word].map(ch=>guessed.has(ch)?ch:'_').join(' '),W/2+120,200);
-    g.font='600 18px system-ui';g.fillStyle='#8da0c0';g.fillText('Wrong: '+wrong+'/6    Words solved: '+rounds,W/2+120,260);
-    g.fillText('Guessed: '+[...guessed].join(' '),W/2+120,300);g.textAlign='left';
-  };
- }});
-
 
 /* ---- MARBLE DROP ---- */
 reg({id:'marble',name:'Marble Drop',genre:'Arcade',emoji:'🟣',tag:'arcade',bg:'#0f1020',

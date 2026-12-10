@@ -231,10 +231,12 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
 
 <script>
 document.getElementById('extraBtn').addEventListener('click',function(){
-  document.getElementById('hw').hidden=true;
-  document.getElementById('arcade').hidden=false;
-  window.scrollTo(0,0);
-  if(window.onArcadeOpen)window.onArcadeOpen();
+  window.askSure(function(){
+    document.getElementById('hw').hidden=true;
+    document.getElementById('arcade').hidden=false;
+    window.scrollTo(0,0);
+    if(window.onArcadeOpen)window.onArcadeOpen();
+  });
 });
 </script>
 
@@ -297,12 +299,13 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 </div>
 <script src="games.js"></script>
 <script>
+// "Are you sure????" pops up every time Extra work is pressed. The arcade opens only after Yes.
 (function(){
-  var g=document.getElementById('sureGate');
-  if(localStorage.getItem('xen_sure')==='yes')return;
-  g.style.display='flex';
-  document.getElementById('sureYes').onclick=function(){localStorage.setItem('xen_sure','yes');g.style.display='none';};
-  document.getElementById('sureNo').onclick=function(){document.getElementById('sureQ').textContent='Are you sure???? Really????';};
+  var g=document.getElementById('sureGate'),q=document.getElementById('sureQ');
+  var pending=null;
+  window.askSure=function(then){q.textContent='Are you sure????';pending=then;g.style.display='flex';};
+  document.getElementById('sureYes').onclick=function(){g.style.display='none';var f=pending;pending=null;if(f)f();};
+  document.getElementById('sureNo').onclick=function(){q.textContent='Are you sure???? Really????';};
 })();
 </script>
 </body></html>

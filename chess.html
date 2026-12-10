@@ -39,6 +39,7 @@ input{background:#05070a;font:700 16px ui-monospace,monospace;width:170px;cursor
     <option value="1">Easy</option>
     <option value="2" selected>Medium</option>
     <option value="3">Hard</option>
+    <option value="bobby">Bobby 👤 (about 250 Elo)</option>
   </select>
   <button id="newBtn">New game</button>
   <button id="undoBtn">Take back move</button>
@@ -109,7 +110,37 @@ engine.onmessage=e=>{
 engine.onerror=()=>{statusEl.textContent='Could not load Stockfish. Refresh the page to try again.';};
 engine.postMessage('uci');
 
+// Bobby is a built-in bot (no Stockfish). He plays about 250 Elo: half his moves are random,
+// the rest prefer captures and promotions and avoid moves that hang the piece.
+function bobbyMove(){
+  const moves=game.moves({verbose:true});
+  if(!moves.length)return null;
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  if(Math.random()<0.5)return pick(moves);
+  const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+  let best=[],bestScore=-Infinity;
+  for(const m of moves){
+    let s=(m.captured?VAL[m.captured]:0)+(m.promotion?8:0)+Math.random()*0.5;
+    game.move({from:m.from,to:m.to,promotion:m.promotion});
+    if(game.isCheckmate())s+=1000;
+    else if(game.moves({verbose:true}).some(r=>r.to===m.to&&r.captured))s-=VAL[m.piece];
+    game.undo();
+    if(s>bestScore){bestScore=s;best=[m];}else if(s===bestScore)best.push(m);
+  }
+  return pick(best);
+}
+
 function askEngine(){
+  if(levelSel.value==='bobby'){
+    thinking=true;updateStatus();render();
+    setTimeout(()=>{
+      thinking=false;
+      const m=bobbyMove();
+      if(m){const r=game.move({from:m.from,to:m.to,promotion:m.promotion});if(r)lastMove=[r.from,r.to];}
+      updateStatus();render();
+    },500);
+    return;
+  }
   thinking=true;updateStatus();render();
   const L=LEVELS[levelSel.value];
   engine.postMessage('setoption name Skill Level value '+L.skill);
@@ -256,8 +287,9 @@ function render(){
 }
 
 function updateStatus(){
-  if(mode==='engine'&&!engineReady){statusEl.textContent='Loading Stockfish…';return;}
-  const other=mode==='friend'?'Your friend':'Stockfish';
+  const bot=levelSel.value==='bobby'?'Bobby':'Stockfish';
+  if(mode==='engine'&&!engineReady&&bot!=='Bobby'){statusEl.textContent='Loading Stockfish…';return;}
+  const other=mode==='friend'?'Your friend':bot;
   if(resigned){if(resigned!==myColor)chessReport(100);statusEl.textContent=resigned===myColor?'You resigned.':other+' resigned. You win!';return;}
   if(game.isGameOver()){
     const youLost=game.turn()===myColor;
@@ -270,10 +302,10 @@ function updateStatus(){
     return;
   }
   if(mode==='friend'&&!(conn&&conn.open)){statusEl.textContent=roomCode?'Waiting for your friend…':'Create a room or join a friend.';return;}
-  if(thinking){statusEl.textContent='Stockfish is thinking…';return;}
+  if(thinking){statusEl.textContent=bot+' is thinking…';return;}
   const side=myColor==='w'?'White':'Black';
   if(game.turn()===myColor)statusEl.textContent=game.isCheck()?'Your move. You are in check!':'Your move ('+side+')';
-  else statusEl.textContent=mode==='engine'?'Stockfish to move':'Waiting for your friend…';
+  else statusEl.textContent=mode==='engine'?bot+' to move':'Waiting for your friend…';
 }
 
 function setModeButtons(){

@@ -28,11 +28,10 @@ function createFeedbackStore(adapter) {
     list() {
       return Array.from(items.values()).sort((a, b) => b.created - a.created);
     },
-    // Only resolved feedback can be deleted, so nothing still waiting for an answer goes missing
+    // Deletes one item of any status. Deleting does not send the player an email.
     remove(id) {
       const item = items.get(String(id));
       if (!item) return { ok: false, error: 'Not found.' };
-      if (item.status !== 'resolved') return { ok: false, error: 'Resolve it before deleting it.' };
       items.delete(item.id);
       adapter.del(item.id);
       return { ok: true };

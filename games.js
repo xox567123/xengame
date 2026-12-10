@@ -2482,9 +2482,8 @@ function renderFbRows(){
     +'<button class="mbtn ghost" id="fbDeleteAll" style="padding:6px 10px"'+(counts.resolved?'':' disabled')+'>Delete all resolved ('+counts.resolved+')</button></div>';
   if(!shown.length){list.innerHTML=bar+'<p class="muted">Nothing here.</p>';}
   else list.innerHTML=bar+'<table class="lbt"><tr><th>Date</th><th>Type</th><th>Username</th><th>Email</th><th>Message</th><th></th></tr>'+shown.map(x=>'<tr><td>'+new Date(x.created).toLocaleDateString()+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td style="max-width:260px;white-space:pre-wrap">'+esc(x.message)+'</td><td>'
-    +(x.status==='resolved'
-      ?'<span style="color:#7dff8a">Resolved</span> <button class="fbDel" data-id="'+esc(x.id)+'" style="padding:4px 8px;background:#b0543a;color:#fff">Delete</button>'
-      :'<button class="fbRes" data-id="'+esc(x.id)+'" style="padding:4px 8px">Mark resolved</button>')+'</td></tr>').join('')+'</table>';
+    +(x.status==='resolved'?'<span style="color:#7dff8a">Resolved</span> ':'<button class="fbRes" data-id="'+esc(x.id)+'" style="padding:4px 8px">Mark resolved</button> ')
+      +'<button class="fbDel" data-id="'+esc(x.id)+'" style="padding:4px 8px;background:#b0543a;color:#fff">Delete</button></td></tr>').join('')+'</table>';
   $('fbFilter').onchange=e=>{fbFilter=e.target.value;renderFbRows()};
   list.querySelectorAll('.fbRes').forEach(b=>b.onclick=()=>resolveFb(b.dataset.id));
   list.querySelectorAll('.fbDel').forEach(b=>b.onclick=()=>deleteFb(b.dataset.id));
@@ -2498,7 +2497,7 @@ async function loadFbInbox(){
   }catch(e){list.innerHTML='';$('admFbNote').textContent=e.message}
 }
 async function deleteFb(id){
-  if(!confirm('Delete this resolved feedback? It cannot be undone.'))return;
+  if(!confirm('Delete this feedback? It cannot be undone. The player is not emailed.'))return;
   $('admFbNote').textContent='Deleting…';
   try{await admCall('deleteFeedback',{id});$('admFbNote').textContent='Deleted.';loadFbInbox()}
   catch(e){$('admFbNote').textContent=e.message}

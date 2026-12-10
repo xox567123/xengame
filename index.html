@@ -226,17 +226,15 @@ footer{max-width:1120px;margin:0 auto;padding:30px 20px 50px;color:var(--muted);
  <div class="fbrow" style="margin-bottom:0"><button id="fbSend">Send</button><span id="fbStatus"></span></div>
 </div>
 </section>
-<footer><div>Blain is gay</div><div id="count"></div></footer>
+<footer><div id="count"></div></footer>
 </div>
 
 <script>
 document.getElementById('extraBtn').addEventListener('click',function(){
-  window.askSure(function(){
-    document.getElementById('hw').hidden=true;
-    document.getElementById('arcade').hidden=false;
-    window.scrollTo(0,0);
-    if(window.onArcadeOpen)window.onArcadeOpen();
-  });
+  document.getElementById('hw').hidden=true;
+  document.getElementById('arcade').hidden=false;
+  window.scrollTo(0,0);
+  if(window.onArcadeOpen)window.onArcadeOpen();
 });
 </script>
 
@@ -289,23 +287,6 @@ document.getElementById('extraBtn').addEventListener('click',function(){
 <div id="lbBody"></div>
 </div></div>
 
-<!-- entry gate: covers the whole screen until the player picks Yes -->
-<div id="sureGate" style="position:fixed;inset:0;z-index:99999;background:#05070a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px;box-sizing:border-box;text-align:center">
-  <div id="sureQ" style="font:900 56px system-ui;color:#fff">Your sure?</div>
-  <div style="display:flex;gap:18px">
-    <button id="sureYes" style="font:800 22px system-ui;padding:14px 44px;border-radius:12px;border:0;background:#39e6c3;color:#06201a;cursor:pointer">Yes</button>
-    <button id="sureNo" style="font:800 22px system-ui;padding:14px 44px;border-radius:12px;border:0;background:#ff4d6d;color:#fff;cursor:pointer">No</button>
-  </div>
-</div>
 <script src="games.js"></script>
-<script>
-// "Are you sure????" pops up every time Extra work is pressed. The arcade opens only after Yes.
-(function(){
-  var g=document.getElementById('sureGate'),q=document.getElementById('sureQ');
-  var pending=null;
- 
-  document.getElementById('sureYes').onclick=function(){g.style.display='none';var f=pending;pending=null;if(f)f();};
-  document.getElementById('sureNo').onclick=function(){g.style.display='none';pending=null;};
-})();
-</script>
+
 </body></html>

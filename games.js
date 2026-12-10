@@ -472,43 +472,6 @@ reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',
 
 /* ---- 17. RACING: Night Circuit ---- */
 /* ---- 18. FIGHTING (2P local): Duel ---- */
-reg({id:'fight',name:'Duel',genre:'2-Player Fighting',emoji:'🥊',tag:'2player',bg:'#120a14',
- desc:'Two fighters, one keyboard. Punch, kick, block and jump — first to win 2 rounds takes it.',hint:'P1: A/D move, W jump, S block, F punch, G kick.  P2: ◄ ► move, ▲ jump, ▼ block, , punch, . kick.',
- thumb(g){g.fillStyle='#120a14';g.fillRect(0,0,900,560);g.fillStyle='#241528';g.fillRect(0,420,900,140);g.fillStyle='#90c09f';g.fillRect(250,300,46,120);g.fillRect(238,290,70,24);g.fillStyle='#ff4d6d';g.fillRect(600,300,46,120);g.fillRect(590,290,70,24);g.fillStyle='#ffe14d';g.fillRect(296,330,60,14)},
- make(api){const FLOOR=430,GW=46,GH=120;
-  let p1,p2,round,w1,w2,msg,msgT;
-  function mk(x,face,col){return{x,y:FLOOR,vy:0,face,col,hp:100,atk:0,atkT:0,block:false,hitDone:false}}
-  function newRound(){p1=mk(260,1,'#90c09f');p2=mk(600,-1,'#ff4d6d');msg='ROUND '+round;msgT=1.2}
-  function reset(){round=1;w1=w2=0;newRound();api.setScore(0)}
-  this.start=reset;
-  function attack(p,kick){if(p.atkT>0||p.y<FLOOR)return;p.atk=kick?2:1;p.atkT=kick?.34:.22;p.hitDone=false;beep(kick?300:500,.06,'square',.04,kick?160:260)}
-  this.key=(c,d)=>{if(!d||!running)return;if(c==='KeyF')attack(p1,0);if(c==='KeyG')attack(p1,1);if(c==='KeyW'&&p1.y>=FLOOR)p1.vy=-560;
-   if(c==='Comma')attack(p2,0);if(c==='Period')attack(p2,1);if(c==='ArrowUp'&&p2.y>=FLOOR)p2.vy=-560};
-  function step(p,o,dt,L,Rk,blockK){p.block=keys[blockK]&&p.y>=FLOOR;const sp=p.block?0:200;
-   if(keys[L])p.x-=sp*dt;if(keys[Rk])p.x+=sp*dt;p.x=clamp(p.x,30,W-30-GW);p.face=o.x>p.x?1:-1;
-   p.vy+=1800*dt;p.y=Math.min(FLOOR,p.y+p.vy*dt);if(p.y>=FLOOR)p.vy=0;
-   if(p.atkT>0){p.atkT-=dt;const prog=1-p.atkT/(p.atk===2?.34:.22);if(!p.hitDone&&prog>.35&&prog<.7){const reach=p.atk===2?78:58,hx=p.x+GW/2+p.face*(GW/2+reach/2);
-     if(Math.abs(hx-(o.x+GW/2))<reach/2+GW/2&&Math.abs(p.y-o.y)<GH){p.hitDone=true;const dmg=(p.atk===2?14:9)*(o.block?.2:1);o.hp-=dmg;o.x+=p.face*(o.block?6:22);o.x=clamp(o.x,30,W-30-GW);
-      beep(o.block?700:160,.1,o.block?'square':'sawtooth',.05,o.block?1000:80);if(!o.block)shakeF=.2}}}}
-  let shakeF=0;
-  this.update=dt=>{if(msgT>0){msgT-=dt;if(round>99)return}shakeF=Math.max(0,shakeF-dt*3);
-   if(msgT<=0){step(p1,p2,dt,'KeyA','KeyD','KeyS');step(p2,p1,dt,'ArrowLeft','ArrowRight','ArrowDown')}
-   if((p1.hp<=0||p2.hp<=0)&&msgT<=0){if(p1.hp<=0)w2++;else w1++;
-    if(w1>=2||w2>=2){const win=w1>=2?'PLAYER 1':'PLAYER 2';api.setScore(w1>w2?100:50);api.over(win+' WINS! 🏆',w1+' – '+w2,'Rematch?')}
-    else{round++;newRound()}}};
-  this.render=g=>{const sx=shakeF?rr(-5,5):0;g.save();g.translate(sx,0);
-   g.fillStyle='#1b1020';g.fillRect(0,0,W,H);g.fillStyle='#2a1830';g.fillRect(0,FLOOR+GH-10,W,H);
-   g.strokeStyle='#3a2342';g.lineWidth=2;for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,FLOOR+GH-10);g.lineTo(x,H);g.stroke()}
-   for(const p of[p1,p2]){g.fillStyle=p.col;rnd(p.x,p.y,GW,GH,6);g.fill();g.fillStyle='#0008';g.fillRect(p.x+(p.face>0?28:8),p.y+18,10,8);
-    if(p.block){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(p.x+GW/2,p.y+GH/2,GW,-.9,.9*p.face>0?.9:.9);g.stroke();g.strokeRect(p.x-4,p.y-4,GW+8,GH+8)}
-    if(p.atkT>0){const reach=p.atk===2?78:58,prog=1-p.atkT/(p.atk===2?.34:.22),ext=Math.sin(prog*Math.PI)*reach;g.fillStyle=p.atk===2?'#ffb24d':'#ffe14d';const ay=p.atk===2?p.y+GH-30:p.y+28;g.fillRect(p.face>0?p.x+GW:p.x-ext,ay,ext,14)}}
-   g.restore();
-   // health bars
-   for(const[p,x,dir]of[[p1,30,1],[p2,W-30,-1]]){g.fillStyle='#300';g.fillRect(dir>0?x:x-360,20,360,22);g.fillStyle=p.col;const w=360*clamp(p.hp/100,0,1);g.fillRect(dir>0?x:x-w,20,w,22)}
-   g.fillStyle='#fff';g.font='800 16px system-ui';g.textAlign='left';g.fillText('P1  ●'.repeat(1)+' '+w1,30,58);g.textAlign='right';g.fillText(w2+' P2',W-30,58);g.textAlign='center';
-   if(msgT>0){g.fillStyle='#fff';g.font='900 44px system-ui';g.fillText(msg,W/2,H/2)}g.textAlign='left'};
- }});
-
 /* ---- 19. TRON (2P local): Light Cycles ---- */
 /* ---- 20. CREATE: Pixel Paint ---- */
 /* ---- 21. CREATE: Beat Maker ---- */
@@ -3005,73 +2968,9 @@ reg({id:'typing',name:'Typing Blitz',genre:'Typing',emoji:'⌨️',tag:'arcade',
 
 
 /* ---- CONNECT FOUR (2P local) ---- */
-reg({id:'connect4',name:'Connect Four',genre:'2-Player Strategy',emoji:'🔴',tag:'2player',bg:'#0b1224',
- desc:'Drop discs into columns. First to line up four wins. Red goes first.',
- hint:'Click a column to drop your disc. Red and yellow take turns.',
- make(api){
-  const CW=7,RH=6,CS=90,OX=(W-CW*CS)/2,OY=90;
-  let b,turn,over;
-  function reset(){b=Array(CW*RH).fill(0);turn=1;over=false;api.setScore(0)}
-  this.start=reset;
-  function winner(){
-    const D=[[1,0],[0,1],[1,1],[1,-1]];
-    for(let y=0;y<RH;y++)for(let x=0;x<CW;x++){const v=b[y*CW+x];if(!v)continue;
-      for(const[dx,dy]of D){let k=1;while(k<4){const X=x+dx*k,Y=y+dy*k;if(X<0||Y<0||X>=CW||Y>=RH||b[Y*CW+X]!==v)break;k++}if(k===4)return v}}
-    return b.every(v=>v)?3:0;
-  }
-  this.pointer=(x,y,type)=>{
-    if(type!=='down'||over)return;
-    const c=Math.floor((x-OX)/CS);if(c<0||c>=CW)return;
-    let r=RH-1;while(r>=0&&b[r*CW+c])r--;if(r<0)return;
-    b[r*CW+c]=turn;api.beep(turn===1?400:600,.08,'sine',.05);
-    const w=winner();
-    if(w){over=true;api.add(100);
-      if(w===3)api.over('DRAW!','Board full','Score '+api.getScore());
-      else api.over((w===1?'RED':'YELLOW')+' WINS!','Four in a row','Score '+api.getScore())}
-    else turn=3-turn;
-  };
-  this.update=()=>{};
-  this.render=g=>{
-    g.fillStyle='#1c4fbf';rnd(OX-12,OY-12,CW*CS+24,RH*CS+24,18);g.fill();
-    for(let y=0;y<RH;y++)for(let x=0;x<CW;x++){const v=b[y*CW+x];g.fillStyle=v===1?'#ff4d6d':v===2?'#ffe14d':'#0b1224';
-      g.beginPath();g.arc(OX+x*CS+CS/2,OY+y*CS+CS/2,CS/2-8,0,TAU);g.fill()}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='center';
-    g.fillText(over?'':'Turn: '+(turn===1?'RED':'YELLOW'),W/2,OY-24);g.textAlign='left';
-  };
- }});
-
 
 
 /* ---- COLOR MATCH (Stroop) ---- */
-reg({id:'stroop',name:'Color Match',genre:'Reflex',emoji:'🌈',tag:'brain',bg:'#0c0f1c',
- desc:'The word says one colour but is painted another. Tap the PAINT colour, not the word.',
- hint:'Click the button that matches the colour the word is WRITTEN in. 30 seconds.',
- make(api){
-  const NAMES=['RED','GREEN','BLUE','YELLOW'],HEX=['#ff4d6d','#2bbf6a','#4da6ff','#ffe14d'];
-  let word,ink,left,score,streak;
-  const BW=190,BH=70,BY=440,BX=i=>(W-4*BW-3*20)/2+i*(BW+20);
-  function newQ(){word=Math.floor(Math.random()*4);ink=word;while(ink===word)ink=Math.floor(Math.random()*4);
-    // half the time the ink matches the word so the colour name alone is not enough
-    if(Math.random()<.4)ink=word}
-  function reset(){left=30;score=0;streak=0;newQ();api.setScore(0)}
-  this.start=reset;
-  this.update=dt=>{left-=dt;if(left<=0)api.over('TIME!','Correct: '+score,'Score '+api.getScore())};
-  this.pointer=(x,y,type)=>{
-    if(type!=='down')return;
-    for(let i=0;i<4;i++){if(x>BX(i)&&x<BX(i)+BW&&y>BY&&y<BY+BH){
-      if(i===ink){score++;streak++;api.add(10+streak*2);api.beep(800,.05,'sine',.04)}else{streak=0;api.beep(180,.1,'square',.04)}
-      newQ();return}}
-  };
-  this.render=g=>{
-    g.fillStyle='#fff';g.font='900 110px system-ui';g.textAlign='center';g.textBaseline='middle';
-    g.fillStyle=HEX[ink];g.fillText(NAMES[word],W/2,250);
-    g.font='700 18px system-ui';g.fillStyle='#8da0c0';g.fillText('Time '+Math.ceil(left)+'s   Correct '+score+'   Streak '+streak,W/2,130);
-    g.textBaseline='alphabetic';
-    for(let i=0;i<4;i++){g.fillStyle=HEX[i];rnd(BX(i),BY,BW,BH,16);g.fill();g.fillStyle='#0c0f1c';g.font='800 20px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(NAMES[i],BX(i)+BW/2,BY+BH/2);g.textBaseline='alphabetic'}
-    g.textAlign='left';
-  };
- }});
-
 
 /* ---- BATTLESHIP vs CPU ---- */
 
@@ -3112,35 +3011,6 @@ reg({id:'dodge',name:'Dodge Arena',genre:'Survival',emoji:'⚪',tag:'arcade',bg:
  }});
 
 /* ---- FISHING (timing) ---- */
-reg({id:'fishing',name:'Lucky Fishing',genre:'Timing',emoji:'🎣',tag:'arcade',bg:'#0b2a3a',
- desc:'Cast your line and wait for a bite. Tap at exactly the right moment to reel in a fish. Bigger fish = more points.',
- hint:'Click to cast. When the float dips, click again to hook the fish. Don’t pull too early.',
- make(api){
-  let state,t,fishSize,catches,lastMsg,bite;
-  function reset(){state='idle';catches=0;lastMsg='Click to cast!';api.setScore(0)}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{
-    if(type!=='down')return;
-    if(state==='idle'||state==='fail'){state='wait';t=1.5+Math.random()*3.5;lastMsg='Waiting for a bite…';api.beep(400,.1,'sine',.04)}
-    else if(state==='wait'){state='early';lastMsg='Too early! The fish got away.';api.beep(160,.2,'square',.04);state='fail'}
-    else if(state==='bite'){const q=Math.max(0,1-(performance.now()-bite)/700);const size=Math.round(5+q*40+Math.random()*20);
-      state='caught';catches++;api.add(size*2);lastMsg='Caught a '+size+' cm fish!';api.beep(900,.15,'sine',.05);t=1.6}
-  };
-  this.update=dt=>{
-    if(state==='wait'){t-=dt;if(t<=0){state='bite';bite=performance.now()}}
-    else if(state==='bite'){if(performance.now()-bite>700){state='fail';lastMsg='The fish swam away…'}}
-    else if(state==='caught'){t-=dt;if(t<=0)state='idle'}
-  };
-  this.render=g=>{
-    g.fillStyle='#1d6a8a';g.fillRect(0,260,W,H-260);g.fillStyle='#3a8fb0';for(let i=0;i<8;i++)g.fillRect(40+i*110,300+(i%2)*20,70,4);
-    g.strokeStyle='#e8e8e8';g.lineWidth=2;g.beginPath();g.moveTo(W/2,80);g.lineTo(W/2,260);g.stroke();
-    const dip=state==='bite'?(performance.now()%200<100?40:20):0;
-    g.fillStyle='#ff4d6d';g.beginPath();g.arc(W/2,262+dip,12,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(W/2,248+dip,6,0,TAU);g.fill();
-    g.fillStyle='#fff';g.font='700 22px system-ui';g.textAlign='center';g.fillText(lastMsg,W/2,H-60);
-    g.font='600 16px system-ui';g.fillText('Catches: '+catches,W/2,H-30);g.textAlign='left';
-  };
- }});
-
 /* ---- BOWLING ---- */
 reg({id:'bowling',name:'Ten Pins',genre:'Sports',emoji:'🎳',tag:'arcade',bg:'#1c1a14',
   desc:'Roll the ball down the lane and knock down the pins. Ten frames, two rolls each. The pins knock into each other.',
@@ -3251,30 +3121,6 @@ reg({id:'bowling',name:'Ten Pins',genre:'Sports',emoji:'🎳',tag:'arcade',bg:'#
   }});
 
 /* ---- DARTS ---- */
-reg({id:'darts',name:'Dart Dash',genre:'Sports',emoji:'🎯',tag:'arcade',bg:'#14101c',
- desc:'Throw 15 darts at the board. The bullseye is worth the most. Watch your aim: the target wobbles.',
- hint:'Click to throw at the spot your cursor is over. The dart flies where the target is when you click.',
- make(api){
-  const CX=W/2,CY=H/2-10,R=190;
-  let mx,my,darts,left,thrown,t,lastHit;
-  function reset(){darts=[];left=15;t=0;lastHit='';api.setScore(0)}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{if(type==='move'||type==='down'){mx=x;my=y}
-    if(type==='down'&&left>0){const ox=Math.sin(t*2.2)*18,oy=Math.cos(t*1.7)*14;const px=mx+ox,py=my+oy;
-      const d=Math.hypot(px-CX,py-CY);let pts=0;
-      if(d<=R){const ring=Math.ceil(d/(R/5));pts=ring<=1?50:Math.max(0,6-ring)*10;if(ring<=1)pts=50}
-      darts.push({x:px,y:py});left--;api.add(pts);lastHit=pts?'+'+pts:'Miss';api.beep(pts>=40?900:500,.06,'sine',.04);
-      if(left===0)api.over('ALL DARTS THROWN','Score '+api.getScore(),'Score '+api.getScore())}};
-  this.update=dt=>{t+=dt};
-  this.render=g=>{
-    for(let r=5;r>=1;r--){g.fillStyle=r%2?'#2a2236':'#e8d9a8';g.beginPath();g.arc(CX,CY,R*r/5,0,TAU);g.fill()}
-    g.fillStyle='#c0314a';g.beginPath();g.arc(CX,CY,R/10,0,TAU);g.fill();g.fillStyle='#2bbf6a';g.beginPath();g.arc(CX,CY,R/22,0,TAU);g.fill();
-    for(const d of darts){g.fillStyle='#ffe14d';g.fillRect(d.x-2,d.y-16,4,16);g.fillStyle='#ff4d6d';g.beginPath();g.arc(d.x,d.y,4,0,TAU);g.fill()}
-    if(mx!==undefined&&left>0){const ox=Math.sin(t*2.2)*18,oy=Math.cos(t*1.7)*14;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(mx+ox,my+oy,12,0,TAU);g.stroke()}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='left';g.fillText('Darts left: '+left,16,30);g.textAlign='right';g.fillText(lastHit,W-16,30);g.textAlign='left';
-  };
- }});
-
 
 
 
@@ -3383,29 +3229,6 @@ reg({id:'duck',name:'Duck Gallery',genre:'Shooter',emoji:'🦆',tag:'shooter',bg
 
 
 /* ---- TOWER OF HANOI ---- */
-reg({id:'hanoi',name:'Tower of Hanoi',genre:'Puzzle',emoji:'🗼',tag:'puzzle',bg:'#11131c',
- desc:'Move the whole stack from the left peg to the right peg. Only one disc at a time, and never a bigger disc on a smaller one.',
- hint:'Click a peg to pick up its top disc, then click another peg to drop it. Fewest moves = best score.',
- make(api){
-  const N=5;let pegs,sel,moves;
-  function reset(){pegs=[[],[],[]];for(let i=N;i>=1;i--)pegs[0].push(i);sel=-1;moves=0;api.setScore(1000)}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{if(type!=='down')return;const p=Math.floor(x/(W/3));if(p<0||p>2)return;
-    if(sel<0){if(pegs[p].length){sel=p}}
-    else{if(sel===p){sel=-1;return}
-      const d=pegs[sel][pegs[sel].length-1],top=pegs[p][pegs[p].length-1];
-      if(top===undefined||d<top){pegs[p].push(pegs[sel].pop());moves++;sel=-1;api.beep(500,.04,'sine',.03);api.setScore(Math.max(0,1000-moves*10));
-        if(pegs[2].length===N){api.over('SOLVED!','In '+moves+' moves','Score '+api.getScore())}}
-      else{sel=-1;api.beep(160,.1,'square',.03)}}};
-  this.update=()=>{};
-  this.render=g=>{
-    for(let p=0;p<3;p++){const cx=W/3*p+W/6;g.fillStyle='#4a4a5a';g.fillRect(cx-5,200,10,300);g.fillStyle='#5a5a6a';g.fillRect(cx-W/6+20,500,W/3-40,12);
-      pegs[p].forEach((d,i)=>{const w=40+d*34;const y=490-i*36;g.fillStyle=`hsl(${d*60},70%,60%)`;rnd(cx-w/2,y-30,w,30,10);g.fill()});
-      if(sel===p){g.strokeStyle='#ffe14d';g.lineWidth=3;g.strokeRect(cx-W/6+20,150,W/3-40,350)}}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='center';g.fillText('Moves: '+moves,W/2,80);g.textAlign='left';
-  };
- }});
-
 
 
 
@@ -3464,32 +3287,6 @@ reg({id:'golf',name:'Mini Golf',genre:'Sports',emoji:'⛳',tag:'arcade',bg:'#0d3
 /* ---- HANGMAN ---- */
 
 /* ---- MARBLE DROP ---- */
-reg({id:'marble',name:'Marble Drop',genre:'Arcade',emoji:'🟣',tag:'arcade',bg:'#0f1020',
- desc:'Drop marbles through a field of pegs. They bounce around and land in the buckets at the bottom. Hit the big buckets for the most points.',
- hint:'Click along the top to drop a marble from that spot. You get 12 marbles.',
- make(api){
-  const COLS=7,PEG_R=8;let pegs,marbles,buckets,left,score_;
-  function buildPegs(){pegs=[];for(let r=0;r<8;r++){const off=r%2?30:0;for(let c=0;c<11;c++)pegs.push({x:60+c*78+off,y:150+r*44})}}
-  function reset(){buildPegs();marbles=[];left=12;score_=0;buckets=[10,20,50,100,50,20,10];api.setScore(0)}
-  this.start=reset;
-  this.pointer=(x,y,type)=>{if(type!=='down'||left<=0)return;if(y>140)return;left--;marbles.push({x:clamp(x,40,W-40),y:90,vx:rr(-20,20),vy:0,done:false})};
-  this.key=()=>{};
-  this.update=dt=>{
-    for(const m of marbles){if(m.done)continue;m.vy+=520*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
-      for(const p of pegs){const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy);if(d<PEG_R+7&&d>0){const nx=dx/d,ny=dy/d;m.x=p.x+nx*(PEG_R+7);m.y=p.y+ny*(PEG_R+7);const vn=m.vx*nx+m.vy*ny;if(vn<0){m.vx-=1.6*vn*nx;m.vy-=1.6*vn*ny}m.vx+=rr(-6,6)}}
-      if(m.x<8){m.x=8;m.vx=Math.abs(m.vx)}if(m.x>W-8){m.x=W-8;m.vx=-Math.abs(m.vx)}
-      if(m.y>H-70){m.done=true;const bw=W/COLS,bi=clamp(Math.floor(m.x/bw),0,COLS-1);const pts=buckets[bi];score_+=pts;api.add(pts);api.beep(400+pts*4,.1,'sine',.04)}}
-    marbles=marbles.filter(m=>!m.done||m.y<H+20);
-    if(left===0&&marbles.every(m=>m.done)){api.over('ALL MARBLES','Final score '+score_,'Score '+api.getScore())}
-  };
-  this.render=g=>{
-    g.fillStyle='#ffffff';for(const p of pegs){g.beginPath();g.arc(p.x,p.y,PEG_R,0,TAU);g.fill()}
-    const bw=W/COLS;for(let i=0;i<COLS;i++){g.fillStyle=buckets[i]>=50?'#ffe14d':'#4da6ff';g.fillRect(i*bw+2,H-60,bw-4,60);g.fillStyle='#071018';g.font='800 18px system-ui';g.textAlign='center';g.fillText(buckets[i],i*bw+bw/2,H-26)}
-    g.fillStyle='#ff4d6d';for(const m of marbles){if(!m.done){g.beginPath();g.arc(m.x,m.y,9,0,TAU);g.fill()}}
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='left';g.fillText('Marbles left '+left+'   Score '+score_,16,30);g.textAlign='left';
-  };
- }});
-
 
 
 /* ---- COOKIE CATCHER ---- */
@@ -3520,35 +3317,6 @@ reg({id:'cookie',name:'Cookie Catcher',genre:'Arcade',emoji:'🍪',tag:'arcade',
 
 
 /* ---- SKI JUMP (timing) ---- */
-reg({id:'skijump',name:'Ski Jump',genre:'Timing',emoji:'⛷️',tag:'arcade',bg:'#0a1c30',
- desc:'Race down the slope and press jump at the lip of the ramp. Hold the right moment for the longest flight.',
- hint:'Press Space or click to jump. Jump near the edge of the ramp for a long, safe landing.',
- make(api){
-  let phase,x,v,t,ramp,best,jumps,dist,landed;
-  function reset(){phase='run';x=0;v=0;t=0;jumps=0;best=0;dist=0;landed=null;ramp=rr(380,430);api.setScore(0)}
-  this.start=reset;
-  function jump(){if(phase!=='run')return;phase='air';const off=x-ramp;const quality=Math.max(0,1-Math.abs(off)/30);
-    dist=Math.round(100+quality*250+v*.8);api.beep(600,.1,'sine',.05);jumps++;t=0;landed=null}
-  this.key=(c,d)=>{if(d&&c==='Space')jump()};
-  this.pointer=(xx,yy,type)=>{if(type==='down')jump()};
-  this.update=dt=>{
-    if(phase==='run'){v=Math.min(520,v+220*dt);x+=v*dt;
-      if(x>ramp+60){phase='fall';dist=0;landed=null;t=0}}
-    else if(phase==='air'){t+=dt;if(t>1.4){phase='land';landed=dist;if(dist>best)best=dist;api.add(dist);
-      setTimeout(()=>{if(jumps>=5){api.over('ALL JUMPS DONE','Best jump '+best+' m','Score '+api.getScore())}else{phase='run';x=0;v=0;ramp=rr(380,430)}},1400)}}
-    else if(phase==='fall'){t+=dt;if(t>1.2){jumps++;phase='run';x=0;v=0;ramp=rr(380,430);if(jumps>=5)api.over('ALL JUMPS DONE','Best jump '+best+' m','Score '+api.getScore())}}
-  };
-  this.render=g=>{
-    g.fillStyle='#e8f4ff';g.beginPath();g.moveTo(0,H-160);g.lineTo(W,H-160);g.lineTo(W,H);g.lineTo(0,H);g.fill();
-    g.strokeStyle='#5a7a9a';g.lineWidth=4;g.beginPath();g.moveTo(0,H-160);g.lineTo(ramp+60,H-160);g.stroke();
-    g.fillStyle='#8a6a3a';g.beginPath();g.moveTo(ramp-60,H-160);g.lineTo(ramp,H-200);g.lineTo(ramp+60,H-160);g.fill();
-    const sx=phase==='run'?x:ramp+60,sy=phase==='air'?H-260-(t*(1.4-t)*200):H-180;
-    g.fillStyle='#ff4d6d';g.beginPath();g.arc(sx,sy-20,10,0,TAU);g.fill();g.fillRect(sx-8,sy-10,16,20);
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.textAlign='left';g.fillText('Jump '+Math.min(5,jumps+1)+'/5   Best '+best+' m',16,30);
-    if(landed!==null){g.fillStyle='#ffe14d';g.font='800 36px system-ui';g.textAlign='center';g.fillText(landed+' m!',W/2,160);g.textAlign='left'}
-  };
- }});
-
 
 /* ---- CHESS vs STOCKFISH (runs in the browser, loaded in its own page) ---- */
 reg({id:'chess',name:'Chess vs Stockfish',genre:'Chess',emoji:'♟️',tag:'strategy',bg:'#0b0f18',iframe:'chess.html',badge:'NEW',

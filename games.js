@@ -24,13 +24,21 @@ function sessionToken(){try{return localStorage.getItem('xen_token')||''}catch(e
 function signedInAs(){try{return localStorage.getItem('xen_user')||''}catch(e){return ''}}
 function isOwner(){try{return localStorage.getItem('xen_owner')==='1'}catch(e){return false}}
 function isAdminUser(){try{return localStorage.getItem('xen_admin')==='1'}catch(e){return false}}
+// Ranks: member, playtester, vip, admin, srAdmin, owner
+function myRole(){try{return localStorage.getItem('xen_role')||'member'}catch(e){return 'member'}}
+function isSrAdminUser(){return ['srAdmin','owner'].includes(myRole())||isOwner()}
+const RANK_NAME={member:'Member',playtester:'Playtester',vip:'VIP',admin:'Admin',srAdmin:'Sr. Admin',owner:'Owner'};
+const RANK_ICON={playtester:'🧪',vip:'⭐',admin:'🔧',srAdmin:'🛡️',owner:'👑'};
+const RANKS_LOW=['member','playtester','vip'],RANKS_ALL=['member','playtester','vip','admin','srAdmin'];
+// Manage pills: admins get Manage 1, Sr. admins and the owner get Manage 2, playtesters get Playtest
+function managePills(){const p=[];if(myRole()==='admin')p.push('manage');if(isSrAdminUser())p.push('manage2');if(myRole()==='playtester')p.push('playtest');return p}
 // Games the owner has switched off. Admins still see them (in the Account menu and the grid).
 let hiddenGames=new Set();
 // The banner text and whether score submissions are paused, from the server's /site endpoint.
 let siteState={announcement:'',scoresPaused:false};
 function isShown(g){return isAdminUser()||!hiddenGames.has(g.id)}
-function saveSession(token,username,owner,until,admin){try{localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0));localStorage.setItem('xen_admin',admin?'1':'')}catch(e){}}
-function clearSession(){try{['xen_token','xen_user','xen_owner','xen_admin','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
+function saveSession(token,username,owner,until,admin,role){try{localStorage.setItem('xen_role',role||'member');localStorage.setItem('xen_token',token);localStorage.setItem('xen_user',username);localStorage.setItem('xen_owner',owner?'1':'');localStorage.setItem('xen_premium_until',String(until||0));localStorage.setItem('xen_admin',admin?'1':'')}catch(e){}}
+function clearSession(){try{['xen_token','xen_user','xen_owner','xen_admin','xen_role','xen_premium_until'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
 // Temporary access code for school use: 3130 gives 7 days of premium on this device only. It stops after TEMP_CODE_ENDS.
 const TEMP_CODE='3130';
 const TEMP_CODE_ENDS=Date.parse('2026-12-11T23:59:59');
@@ -46,7 +54,7 @@ async function refreshSession(){
   try{
     const r=await postPlain('/account/status',{token:t});
     if(!r.ok){clearSession()}
-    else saveSession(t,r.j.account.username,r.j.owner,r.j.account.premiumUntil,r.j.admin);
+    else saveSession(t,r.j.account.username,r.j.owner,r.j.account.premiumUntil,r.j.admin,r.j.role);
   }catch(e){/* offline: keep what we had */}
   renderCards();updatePremBtn();updateAdminBtn();refreshAuthUI();
 }
@@ -198,7 +206,7 @@ reg({id:'rpg',name:'Crypt Crawler',genre:'Roguelite RPG',emoji:'⚔️',tag:'rpg
  }});
 
 /* ---- 3. SNAKE: Neon Snake ---- */
-reg({id:'snake',name:'Keplers Dih',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
+reg({id:'snake',name:'Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
  desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food. Press M to choose Steady speed (never speeds up) or Speeds up as you grow.',
  thumb(g){g.fillStyle='#071016';g.fillRect(0,0,900,560);g.strokeStyle='#90c09f';g.lineWidth=26;g.lineJoin='round';g.lineCap='round';g.beginPath();g.moveTo(180,420);g.lineTo(180,250);g.lineTo(420,250);g.lineTo(420,140);g.lineTo(640,140);g.stroke();g.fillStyle='#ff4d6d';g.beginPath();g.arc(760,360,24,0,TAU);g.fill()},
  make(api){const GS=28,CW=Math.floor(W/GS),CH=Math.floor(H/GS),OX=(W-CW*GS)/2,OY=(H-CH*GS)/2;
@@ -2176,25 +2184,30 @@ reg({id:'chess',name:'Chess vs Stockfish',genre:'Chess',emoji:'♟️',tag:'stra
 const grid=$('grid'),filterBox=$('filters');
 let activeFilter='all',query='';
 const genres0=['all',...new Set(GAMES.map(g=>g.tag))];
-const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps'};
+const label={all:'All',arcade:'Arcade',shooter:'Shooter',puzzle:'Puzzle',rpg:'RPG',clicker:'Clicker',strategy:'Strategy',racing:'Racing','2player':'2 Player',create:'Create',brain:'Trivia',app:'Apps',manage:'Manage 1',manage2:'Manage 2',playtest:'Playtest'};
 // The category pills. The Manage pill appears only for the admin account.
 // The category pills. Admins also get a Manage pill.
 function buildFilters(){
-  const genres=isAdminUser()?[...genres0,'manage']:genres0;
+  const genres=[...genres0,...managePills()];
   if(!genres.includes(activeFilter))activeFilter='all';
   filterBox.innerHTML=genres.map(t=>`<button data-f="${t}"${t===activeFilter?' class="on"':''}>${label[t]||(t==='manage'?'Manage':t[0].toUpperCase()+t.slice(1))}</button>`).join('');
 }
 // Shows the Manage view for the Manage pill, and the game grid for every other pill.
 function applyView(){
-  const manage=activeFilter==='manage'&&isAdminUser();
+  const manage1=activeFilter==='manage'&&myRole()==='admin';
+  const manage2=activeFilter==='manage2'&&isSrAdminUser();
+  const playtest=activeFilter==='playtest'&&myRole()==='playtester';
+  const manage=manage1||manage2;
+  document.body.classList.toggle('mg-one',manage1);
   $('manageView').hidden=!manage;
-  // Everything in the arcade's main column (games, headings, the public feedback form) steps aside for Manage.
-  for(const el of document.querySelector('main').children)if(el.id!=='manageView')el.hidden=manage;
+  $('playtestView').hidden=!playtest;
+  // Everything in the arcade's main column steps aside for Manage and Playtest
+  for(const el of document.querySelector('main').children)if(el.id!=='manageView'&&el.id!=='playtestView')el.hidden=manage||playtest;
   refreshHero();
   if(manage)loadManage();
   else renderCards();
 }
-function refreshHero(){$('heroWrap').hidden=activeFilter==='manage'||!isShown(heroG)}
+function refreshHero(){$('heroWrap').hidden=['manage','manage2','playtest'].includes(activeFilter)||!isShown(heroG)}
 filterBox.onclick=e=>{const b=e.target.closest('button');if(!b)return;activeFilter=b.dataset.f;[...filterBox.children].forEach(c=>c.classList.toggle('on',c===b));applyView()};
 $('search').oninput=e=>{query=e.target.value.toLowerCase();renderCards()};
 // hero = Dead Wave
@@ -2227,7 +2240,7 @@ async function openLeaderboard(game){
     const me=getNick();
     const isAdmin=isAdminUser();
     const table=rows.length
-      ?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'
+      ?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Score</th>'+(isAdmin?'<th></th>':'')+'</tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+(x.star?'⭐ ':'')+esc(x.name)+'</td><td>'+x.score+'</td>'+(isAdmin?'<td><button class="lbDel" data-name="'+esc(x.name)+'" style="padding:4px 8px">Remove</button></td>':'')+'</tr>').join('')+'</table>'
       :'<p class="muted">No scores yet. Be the first!</p>';
     lbBody.innerHTML=table+(isAdmin?
       '<div style="margin-top:12px"><button id="lbClear" style="background:#ff4d6d;color:#fff"'+(rows.length?'':' hidden')+'>Clear whole board</button></div>'+
@@ -2250,7 +2263,7 @@ async function openOverall(){
     const rows=await r.json();
     const me=getNick();
     lbBody.innerHTML=rows.length
-      ?'<p class="muted" style="margin:0 0 8px">1st place in a game gets 3 points, 2nd gets 2, 3rd gets 1.</p><table class="lbt"><tr><th>#</th><th>Player</th><th>Points</th></tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.points+'</td></tr>').join('')+'</table>'
+      ?'<p class="muted" style="margin:0 0 8px">1st place in a game gets 3 points, 2nd gets 2, 3rd gets 1.</p><table class="lbt"><tr><th>#</th><th>Player</th><th>Points</th></tr>'+rows.map((x,i)=>'<tr class="'+(x.name===me?'me':'')+'"><td>'+(i+1)+'</td><td>'+(x.star?'⭐ ':'')+esc(x.name)+'</td><td>'+x.points+'</td></tr>').join('')+'</table>'
       :'<p class="muted">No scores yet. Be the first!</p>';
   }catch(e){lbBody.innerHTML='<p class="muted">Couldn’t reach the leaderboard server. It may be waking up. Try again in a minute.</p>'}
 }
@@ -2317,7 +2330,7 @@ async function authDo(path){
     const r=await postPlain(path,{username:user,password:pass,localPremiumUntil:premiumUntil()});
     if(!r.ok){accMsg.textContent=r.j.error||'Could not sign in.';return}
     const a=r.j.account;
-    saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil,r.j.owner||r.j.admin);
+    saveSession(r.j.token,a.username,r.j.owner,a.premiumUntil,r.j.owner||r.j.admin,r.j.role);
     $('authPass').value='';
     accMsg.textContent='Signed in as '+a.username+'.';
     refreshAuthUI();updatePremBtn();renderCards();updateAdminBtn();
@@ -2405,6 +2418,7 @@ async function unblockIp(ip){try{await admCall('unblockIp',{ip});loadBlocks()}ca
 /* ===== ADMIN: PREMIUM CODES (only shown to the admin nickname) ===== */
 let admKey=null;
 function updateAdminBtn(){
+  updateRoleTag();
   if(typeof filterBox!=='undefined'&&filterBox){buildFilters();applyView()}
 }
 // The admin key is asked for once per page visit. It is never saved in this file or in the browser.
@@ -2567,17 +2581,56 @@ loadVisibility();
 /* ===== MANAGE TAB (admins): overview, game switches, scores, premium codes, feedback, accounts and blocks ===== */
 // Everything in the Manage tab loads together when the tab opens.
 function loadManage(){
-  renderVisList();
-  loadOverview();
+  if(isSrAdminUser()){renderVisList();loadOverview();loadSiteTools();loadAccounts();if(isOwner())loadBlocks()}
   loadTraffic();
-  loadSiteTools();
   loadScores();
   openAdmin();
   loadFbInbox();
-  loadAccounts();
-  if(isOwner())loadBlocks();
+  loadRanks();
 }
-// Overview counts from the same lists the sections below use, plus today's and this week's views.
+// Ranks table: admins and Sr. admins can move members, playtesters and VIPs; the owner can set any rank
+async function loadRanks(){
+  const box=$('rankList'),note=$('rankNote');
+  box.innerHTML='<p class="muted">Loading…</p>';note.textContent='';
+  try{
+    const rows=await admCall('listAccounts').then(r=>r.filter(x=>!x.owner));
+    const canAll=isOwner();
+    box.innerHTML=rows.length
+      ?'<table class="lbt"><tr><th>Username</th><th>Rank</th></tr>'+rows.map(x=>{
+          const locked=!canAll&&!RANKS_LOW.includes(x.role);
+          const cell=locked?'<span class="muted">'+RANK_NAME[x.role]+' (ask the owner)</span>'
+            :'<select class="rankSel" data-u="'+esc(x.username)+'" style="padding:4px">'+(canAll?RANKS_ALL:RANKS_LOW).map(r=>'<option value="'+r+'"'+(r===x.role?' selected':'')+'>'+RANK_NAME[r]+'</option>').join('')+'</select>';
+          return '<tr><td>'+esc(x.username)+'</td><td>'+cell+'</td></tr>';
+        }).join('')+'</table>'
+      :'<p class="muted">No accounts yet.</p>';
+    box.querySelectorAll('.rankSel').forEach(s=>s.onchange=()=>setRankFor(s.dataset.u,s.value));
+  }catch(e){box.innerHTML='';note.textContent=e.message}
+}
+async function setRankFor(username,role){
+  const note=$('rankNote');note.textContent='Saving…';
+  try{await admCall('setRole',{username,role});note.textContent=username+' is now '+RANK_NAME[role]+'.';loadRanks();if(isSrAdminUser())loadAccounts()}
+  catch(e){note.textContent=e.message;loadRanks()}
+}
+// Playtest: file a report about a game. It goes to the feedback inbox as a playtest report.
+async function sendPlaytest(){
+  const status=$('ptStatus');
+  const game=$('ptGame').value.trim(),msg=$('ptMsg').value.trim(),email=$('ptEmail').value.trim();
+  if(!game||!msg){status.textContent='Name the game and say what you found.';return}
+  status.textContent='Sending…';
+  try{
+    const r=await postPlain('/feedback',{type:'playtest',name:signedInAs(),email,message:'['+game+'] '+msg});
+    if(!r.ok){status.textContent=r.j.error||'Could not send the report.';return}
+    status.textContent='Thanks! Your report was sent.';$('ptMsg').value='';
+  }catch(e){status.textContent='Could not reach the server. Try again in a minute.'}
+}
+$('ptSend').onclick=sendPlaytest;
+// Top-right tag showing the signed-in player's rank (not shown for members)
+function updateRoleTag(){
+  const el=$('roleTag');if(!el)return;
+  const r=myRole();
+  if(!signedInAs()||r==='member'){el.hidden=true;return}
+  el.hidden=false;el.dataset.role=r;el.textContent=(RANK_ICON[r]||'')+' '+RANK_NAME[r];
+}// Overview counts from the same lists the sections below use, plus today's and this week's views.
 async function loadOverview(){
   const box=$('mgStats'),note=$('mgOverNote');
   box.innerHTML='<p class="muted">Loading…</p>';note.textContent='';

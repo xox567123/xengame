@@ -1,5 +1,5 @@
 // Complaints, suggestions and bug reports for XEN GAMES.
-const TYPES = { complaint: 'complaint', suggestion: 'suggestion', bug: 'bug report' };
+const TYPES = { complaint: 'complaint', suggestion: 'suggestion', bug: 'bug report', playtest: 'playtest report' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // adapter: { map: Map(id -> item), put(id, item), del(id) } from storage.js

@@ -6,7 +6,7 @@ const { ExpressPeerServer } = require('peer');
 const { createStore } = require('./scores');
 const { createPremiumStore } = require('./premium');
 const { createFeedbackStore, TYPES: FEEDBACK_TYPES } = require('./feedback');
-const { createAccountStore, OWNER_NAME } = require('./accounts');
+const { createAccountStore, OWNER_NAME, RANK } = require('./accounts');
 const storage = require('./storage');
 const { createTrafficStore } = require('./traffic');
 // Stores are created at startup, after the saved data is loaded
@@ -79,14 +79,16 @@ app.post('/traffic/hit', plainText, (req, res) => {
   res.json(traffic.hit(req.ip, String(b.page || 'arcade').slice(0, 60)));
 });
 
+// Perk: VIP and higher ranks get a star next to their name on leaderboards
+function starFor(name) { return RANK[accounts.roleOfName(name)] >= RANK.vip; }
 // Must come before /scores/:game, or "overall" would be read as a game id
 app.get('/scores/overall', (req, res) => {
   const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 25));
-  res.json(store.overall(n));
+  res.json(store.overall(n).map(r => Object.assign(r, { star: starFor(r.name) })));
 });
 app.get('/scores/:game', (req, res) => {
   const n = Math.min(50, Math.max(1, parseInt(req.query.n, 10) || 10));
-  res.json(store.top(req.params.game, n));
+  res.json(store.top(req.params.game, n).map(r => Object.assign(r, { star: starFor(r.name) })));
 });
 
 app.post('/scores', plainText, (req, res) => {
@@ -147,7 +149,7 @@ app.post('/account/login', plainText, (req, res) => {
 app.post('/account/status', plainText, (req, res) => {
   const who = accounts.sessionAccount(parseBody(req).token);
   if (!who) return res.status(401).json({ ok: false, error: 'Not signed in.' });
-  res.json({ ok: true, owner: who.owner, admin: who.admin, account: who.account });
+  res.json({ ok: true, owner: who.owner, role: who.role, admin: who.admin, account: who.account });
 });
 app.post('/account/logout', plainText, (req, res) => {
   res.json(accounts.logout(parseBody(req).token));
@@ -254,17 +256,28 @@ app.post('/admin', plainText, async (req, res) => {
   // The owner can use the admin key or the owner's signed-in session; admins use their session
   const who = b.token ? accounts.sessionAccount(b.token) : null;
   const isOwner = (!!ADMIN_KEY && b.key === ADMIN_KEY) || !!(who && who.owner);
-  const isAdmin = isOwner || !!(who && who.admin);
-  if (!isAdmin) return res.status(401).json({ ok: false, error: 'not allowed' });
+  const actorRole = isOwner ? 'owner' : (who ? who.role : 'member');
+  const rank = RANK[actorRole] || 0;
+  if (rank < RANK.admin) return res.status(401).json({ ok: false, error: 'not allowed' });
+  // Owner only: blocks and making admins
   const ownerOnly = ['blockIp', 'unblockIp', 'listBlocks', 'setAdmin'];
   if (ownerOnly.includes(b.action) && !isOwner) return res.status(403).json({ ok: false, error: 'Only the owner can do that.' });
+  // Sr. admin and owner: the Manage 2 tools
+  const srOnly = ['grantPremium', 'revokePremium', 'setGameVisible', 'setAnnouncement', 'signOutUser'];
+  if (srOnly.includes(b.action) && rank < RANK.srAdmin) return res.status(403).json({ ok: false, error: 'Only Sr. admins and the owner can do that.' });
   switch (b.action) {
     case 'setAdmin': { const r = accounts.setAdmin(b.username, b.on); return res.status(r.ok ? 200 : 400).json(r); }
     case 'grantPremium': { const r = accounts.grantPremium(b.username, b.days); return res.status(r.ok ? 200 : 400).json(r); }
     case 'listFeedback': return res.json(feedback.list());
     case 'deleteFeedback': { const r = feedback.remove(b.id); return res.status(r.ok ? 200 : 400).json(r); }
     case 'deleteResolvedFeedback': return res.json(feedback.removeResolved());
-    case 'listAccounts': return res.json(accounts.listAccounts());
+    case 'setRole': { const r = accounts.setRole(actorRole, b.username, b.role); return res.status(r.ok ? 200 : 400).json(r); }
+    case 'listAccounts': {
+      const rows = accounts.listAccounts();
+      // Last IP addresses are only shown to Sr. admins and the owner
+      if (rank < RANK.srAdmin) rows.forEach(x => { delete x.lastIp; });
+      return res.json(rows);
+    }
     case 'revokePremium': { const r = accounts.revokePremium(b.username); return res.status(r.ok ? 200 : 400).json(r); }
     case 'listBlocks': return res.json(accounts.listBlocked());
     case 'blockIp': return res.json(accounts.block(b.ip));

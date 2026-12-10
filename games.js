@@ -282,7 +282,7 @@ reg({id:'invaders',name:'Void Invaders',genre:'Shooter',emoji:'👾',tag:'shoote
  }});
 
 /* ---- 6. FLAPPY: Jet Hopper ---- */
-reg({id:'flappy',name:'Jet Hopper',genre:'Arcade',emoji:'🚀',tag:'arcade',bg:'#0b1226',
+reg({id:'flappy',name:'Bobber Flier',genre:'Arcade',emoji:'🚀',tag:'arcade',bg:'#0b1226',
  desc:'Tap to thrust your jet through endless gates. One touch and it’s over.',hint:'Click, tap, or press Space to flap. Fly through the gaps.',
  thumb(g){g.fillStyle='#0b1226';g.fillRect(0,0,900,560);g.fillStyle='#90c09f';for(const x of[260,480,700]){g.fillRect(x,0,70,170);g.fillRect(x,360,70,200)}g.fillStyle='#ffe14d';g.beginPath();g.arc(150,280,26,0,TAU);g.fill()},
  make(api){let y,vy,pipes,t,started;
@@ -3051,7 +3051,7 @@ reg({id:'army',name:'Army Squads',genre:'2D Squad Tactics',emoji:'🪖',tag:'str
  desc:'Command seven squads of soldiers across a 2D battlefield. Pick your troops, select squads, and win the battle.'});
 
 /* ---- 27. LANE HOP: Frogger-style crossing ---- */
-reg({id:'lanehop',name:'Lane Hop',genre:'Crossing',emoji:'🐸',tag:'arcade',bg:'#0a1a12',
+reg({id:'lanehop',name:'Crossy Roads',genre:'Crossing',emoji:'🐸',tag:'arcade',bg:'#0a1a12',
  desc:'Hop across the river on logs and dodge the traffic. Every crossing makes it faster.',
  hint:'Arrow keys or WASD to hop. Ride the logs over the water. You have 3 lives.',
  thumb(g){g.fillStyle='#0a1a12';g.fillRect(0,0,900,560);const rows=[['#2a7a3a',0],['#1d4fa0',1],['#1d4fa0',2],['#2a7a3a',3],['#3a3f48',4],['#3a3f48',5],['#3a3f48',6],['#2a7a3a',7],['#2a7a3a',8]];rows.forEach(r=>{g.fillStyle=r[0];g.fillRect(0,28+r[1]*56,900,56)});g.fillStyle='#8a5a2b';g.fillRect(40,28+56+8,200,40);g.fillRect(420,28+2*56+8,240,40);g.fillStyle='#e8332b';g.fillRect(300,28+4*56+14,90,28);g.fillStyle='#ffe033';g.fillRect(620,28+5*56+14,90,28);g.fillStyle='#fff';g.beginPath();g.arc(450,28+8*56+28,18,0,TAU);g.fill()},

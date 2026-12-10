@@ -198,7 +198,7 @@ reg({id:'rpg',name:'Crypt Crawler',genre:'Roguelite RPG',emoji:'⚔️',tag:'rpg
  }});
 
 /* ---- 3. SNAKE: Neon Snake ---- */
-reg({id:'snake',name:'Neon Snake',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
+reg({id:'snake',name:'Keplers Dih',genre:'Arcade',emoji:'🐍',tag:'arcade',bg:'#0a1c26',
  desc:'The classic, dressed in neon. Eat, grow, and don’t bite your own tail.',hint:'Arrow keys or WASD to steer. Eat the glowing food. Press M to choose Steady speed (never speeds up) or Speeds up as you grow.',
  thumb(g){g.fillStyle='#071016';g.fillRect(0,0,900,560);g.strokeStyle='#90c09f';g.lineWidth=26;g.lineJoin='round';g.lineCap='round';g.beginPath();g.moveTo(180,420);g.lineTo(180,250);g.lineTo(420,250);g.lineTo(420,140);g.lineTo(640,140);g.stroke();g.fillStyle='#ff4d6d';g.beginPath();g.arc(760,360,24,0,TAU);g.fill()},
  make(api){const GS=28,CW=Math.floor(W/GS),CH=Math.floor(H/GS),OX=(W-CW*GS)/2,OY=(H-CH*GS)/2;
@@ -476,30 +476,6 @@ reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',
 /* ---- 20. CREATE: Pixel Paint ---- */
 /* ---- 21. CREATE: Beat Maker ---- */
 /* ---- 22. CREATE: Sand Box ---- */
-reg({id:'sand',name:'Sand Box',genre:'Physics Toy',emoji:'⏳',tag:'create',bg:'#0a0a12',tool:true,
- desc:'Pour sand, water, and firework-dust and watch it tumble and settle. Pure fidget fuel.',hint:'Click and drag to drop material. Pick sand / water / stone / spark from the bar. 🗑 clears.',
- thumb(g){g.fillStyle='#0a0a12';g.fillRect(0,0,900,560);for(let i=0;i<1600;i++){const c=['#e8c86a','#4da6ff','#8d94a3'][i%3];g.fillStyle=c;g.fillRect(120+R()*660,120+R()*380,6,6)}},
- make(api){const S=5,GW=Math.floor(W/S),GH=Math.floor((H-46)/S),OY=46;
-  const EMPTY=0,SAND=1,WATER=2,STONE=3,SPARK=4;const col={1:'#e4c36a',2:'#4aa0ff',3:'#7d8494',4:'#ff6a3d'};
-  let grid,mat,down,BAR;BAR=46;const mats=[[SAND,'Sand','#e4c36a'],[WATER,'Water','#4aa0ff'],[STONE,'Stone','#7d8494'],[SPARK,'Spark','#ff6a3d']];
-  function reset(){grid=new Uint8Array(GW*GH);mat=SAND;down=false}
-  this.start=reset;
-  function drop(x,y){api.add(1);const gx=Math.floor(x/S),gy=Math.floor((y-OY)/S);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const X=gx+i,Y=gy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&R()<.5){if(mat===EMPTY)grid[Y*GW+X]=0;else if(!grid[Y*GW+X]||mat===EMPTY)grid[Y*GW+X]=mat}}}
-  this.pointer=(x,y,type)=>{if(type==='down'){if(y<BAR){const u=W/(mats.length+1);const i=Math.floor(x/u);if(i<mats.length){mat=mats[i][0];beep(500,.03,'sine',.03)}else reset();return}down=true;drop(x,y)}else if(type==='move'){if(down&&y>BAR)drop(x,y)}else down=false};
-  this.update=dt=>{// simulate bottom-up
-   for(let y=GH-2;y>=0;y--){const l2r=R()<.5;for(let k=0;k<GW;k++){const x=l2r?k:GW-1-k,i=y*GW+x,v=grid[i];if(!v||v===STONE)continue;const b=(y+1)*GW+x;
-    if(v===SPARK){if(R()<.04){grid[i]=0;continue}}
-    if(!grid[b]){grid[b]=v;grid[i]=0}
-    else if(v===WATER&&grid[b]===SAND){grid[b]=WATER;grid[i]=SAND}
-    else{const dir=R()<.5?-1:1,dl=(y+1)*GW+(x+dir);if(x+dir>=0&&x+dir<GW&&!grid[dl]){grid[dl]=v;grid[i]=0}
-     else if(v===WATER){const sl=y*GW+(x+dir);if(x+dir>=0&&x+dir<GW&&!grid[sl]){grid[sl]=v;grid[i]=0}}}}}};
-  this.render=g=>{g.fillStyle='#07070e';g.fillRect(0,BAR,W,H-BAR);
-   for(let i=0;i<grid.length;i++){const v=grid[i];if(v){g.fillStyle=col[v];g.fillRect((i%GW)*S,OY+((i/GW|0))*S,S,S)}}
-   const u=W/(mats.length+1);g.fillStyle='#0c0f18';g.fillRect(0,0,W,BAR);
-   mats.forEach((m,i)=>{g.fillStyle=m[2];rnd(i*u+6,8,u-12,BAR-16,6);g.fill();g.fillStyle=m[0]===mat?'#fff':'#0008';g.font='700 14px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(m[1],i*u+u/2,BAR/2);if(m[0]===mat){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(i*u+6,8,u-12,BAR-16)}});
-   g.fillStyle='#2a3350';rnd(mats.length*u+6,8,u-12,BAR-16,6);g.fill();g.fillStyle='#fff';g.font='20px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('🗑',mats.length*u+u/2,BAR/2);g.textAlign='left';g.textBaseline='alphabetic'};
- }});
-
 /* ---- 23. TRIVIA: Brain Blitz ---- */
 /* ---- 24. CHATBOT: XenBot ---- */
 reg({id:'chatbot',name:'XenBot',genre:'Chatbot',emoji:'💬',tag:'app',dom:true,bg:'#0b1020',
@@ -2980,36 +2956,6 @@ reg({id:'typing',name:'Typing Blitz',genre:'Typing',emoji:'⌨️',tag:'arcade',
 /* ---- DOODLE HOP ---- */
 
 /* ---- DODGE ARENA ---- */
-reg({id:'dodge',name:'Dodge Arena',genre:'Survival',emoji:'⚪',tag:'arcade',bg:'#0a0f1c',
- desc:'Stay alive. Balls bounce around the arena and speed up over time. Survive as long as you can.',
- hint:'Move with the mouse or the arrow keys. Touching a ball ends the run.',
- make(api){
-  let p,balls,t,mx,my;
-  function reset(){p={x:W/2,y:H/2};balls=[];for(let i=0;i<3;i++)addBall();t=0;api.setScore(0)}
-  this.start=reset;
-  function addBall(){const a=Math.random()*TAU,s=140+Math.random()*60;balls.push({x:rr(60,W-60),y:rr(60,H-60),vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:14+Math.random()*10})}
-  this.key=()=>{};
-  this.pointer=(x,y,type)=>{if(type!=='up'){mx=x;my=y}};
-  this.update=dt=>{
-    t+=dt;api.setScore(Math.floor(t*10));
-    const sp=360*dt;
-    if(api.keys.ArrowLeft)p.x-=sp;if(api.keys.ArrowRight)p.x+=sp;if(api.keys.ArrowUp)p.y-=sp;if(api.keys.ArrowDown)p.y+=sp;
-    if(mx!==undefined){p.x+=clamp(mx-p.x,-420*dt,420*dt);p.y+=clamp(my-p.y,-420*dt,420*dt)}
-    p.x=clamp(p.x,14,W-14);p.y=clamp(p.y,14,H-14);
-    if(balls.length<3+Math.floor(t/12))addBall();
-    const boost=1+t/40;
-    for(const b of balls){b.x+=b.vx*dt*boost;b.y+=b.vy*dt*boost;
-      if(b.x<b.r||b.x>W-b.r){b.vx*=-1;b.x=clamp(b.x,b.r,W-b.r)}
-      if(b.y<b.r||b.y>H-b.r){b.vy*=-1;b.y=clamp(b.y,b.r,H-b.r)}
-      if(Math.hypot(b.x-p.x,b.y-p.y)<b.r+10){api.over('HIT!','Survived '+t.toFixed(1)+' s','Score '+api.getScore());return}}
-  };
-  this.render=g=>{
-    g.fillStyle='#ff4d6d';for(const b of balls){g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill()}
-    g.fillStyle='#90c09f';g.beginPath();g.arc(p.x,p.y,10,0,TAU);g.fill();
-    g.fillStyle='#fff';g.font='700 18px system-ui';g.fillText('Time '+t.toFixed(1)+'s',16,30);
-  };
- }});
-
 /* ---- FISHING (timing) ---- */
 /* ---- BOWLING ---- */
 reg({id:'bowling',name:'Ten Pins',genre:'Sports',emoji:'🎳',tag:'arcade',bg:'#1c1a14',

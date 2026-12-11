@@ -15,7 +15,7 @@ function gLine(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.st
 function rnd(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 // ===== PREMIUM AND ACCOUNTS =====
 // Premium time lives on the player's account on the server. The browser keeps a copy so games can check it quickly.
-const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','td','adventure','vicestreets','pitracer','skatepark'];
+const PREMIUM_IDS=['deadwave','stickman','xenos','wordle','td','adventure','pitracer','skatepark'];
 function premiumUntil(){try{return +localStorage.getItem('xen_premium_until')||0}catch(e){return 0}}
 function isPremium(){return Date.now()<premiumUntil()}
 function setPremiumLocal(ms){try{localStorage.setItem('xen_premium_until',String(ms))}catch(e){}}
@@ -446,9 +446,6 @@ reg({id:'slope3',name:'Slope 3',genre:'Endless Runner',emoji:'🟦',tag:'arcade'
  desc:'Slope 3, playable right here in the arcade.',
  thumb(g){g.fillStyle='#0b1a2e';g.fillRect(0,0,900,560);g.fillStyle='#2f9cff';g.beginPath();g.moveTo(0,420);g.lineTo(900,220);g.lineTo(900,560);g.lineTo(0,560);g.closePath();g.fill();g.fillStyle='#fff';g.font='900 64px system-ui';g.textAlign='center';g.fillText('SLOPE 3',450,200)}});
 
-reg({id:'vicestreets',name:'Vice Streets',genre:'Open-World Crime',emoji:'🚗',tag:'shooter',bg:'#0b0f18',iframe:'vicestreets.html',badge:'PREMIUM',
- desc:'A 3D open city after dark. Steal cars, dodge police helicopters, take on contracts and build your fortune.',
- thumb(g){g.fillStyle='#3a4150';g.fillRect(0,0,900,560);g.fillStyle='#1d2233';for(let i=0;i<4;i++)for(let j=0;j<3;j++)g.fillRect(40+i*210,40+j*180,150,130);g.fillStyle='#ffd23a';g.fillRect(380,300,28,16);g.fillStyle='#e74c3c';g.fillRect(560,240,28,16);g.fillStyle='#2c4fd6';g.beginPath();g.arc(300,180,9,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 46px system-ui';g.textAlign='center';g.fillText('VICE STREETS',450,520)}});
 
 /* ---- 17. RACING: Night Circuit ---- */
 /* ---- 18. FIGHTING (2P local): Duel ---- */

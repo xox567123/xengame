@@ -1226,7 +1226,7 @@ function openRecords(){
   recEl.querySelector('#dwRecX').onclick=()=>{recEl.style.display='none'};
 }
 const dwRecBtn=document.createElement('button');
-dwRecBtn.id='dwRecBtn';dwRecBtn.dwRecBtn.textContent='RECORDS';
+dwRecBtn.id='dwRecBtn';dwRecBtn.textContent='RECORDS';
 dwRecBtn.style.marginTop='6px';dwRecBtn.onclick=openRecords;
 $('ov').insertBefore(dwRecBtn,$('go'));
 
@@ -1726,18 +1726,17 @@ function dwSens(){return clamp(+dwOpts.sens||1,.3,2.5)}
 window.dwSensNow=dwSens;
 function dwSaveOpts(){try{localStorage.setItem(DW_OPT_KEY,JSON.stringify(dwOpts))}catch(e){}}
 
-const dwOptBtn=document.createElement('button');
-dwOptBtn.dwOptBtn.style.marginTop='6px';dwOptBtn.textContent='OPTIONS';
+const dwOptBtn=document.createElement('button');dwOptBtn.style.marginTop='6px';dwOptBtn.textContent='OPTIONS';
 const dwOptPanel=document.createElement('div');
 dwOptPanel.id='dwOpts';
 dwOptPanel.style.cssText='display:none;flex-direction:column;gap:10px;align-items:center;margin-top:8px;font:14px system-ui;color:#dfe8f5';
 const dwSensRow=document.createElement('label');
 dwSensRow.style.cssText='display:flex;gap:10px;align-items:center';
 dwSensRow.innerHTML='Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.1" id="dwSensIn" style="width:180px"> <span id="dwSensOut"></span>';
-const dwNumsBtn=document.createElement('button');dwNumsBtn.
-const dwMapBtn=document.createElement('button');dwMapBtn.
-const dwTipsBtn=document.createElement('button');dwTipsBtn.dwTipsBtn.textContent='Show all tips again';
-const dwResetBtn=document.createElement('button');dwResetBtn.dwResetBtn.textContent='Erase all records';
+const dwNumsBtn=document.createElement('button');
+const dwMapBtn=document.createElement('button');
+const dwTipsBtn=document.createElement('button');dwTipsBtn.textContent='Show all tips again';
+const dwResetBtn=document.createElement('button');dwResetBtn.textContent='Erase all records';
 dwOptPanel.appendChild(dwSensRow);
 dwOptPanel.appendChild(dwNumsBtn);
 dwOptPanel.appendChild(dwMapBtn);

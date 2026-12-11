@@ -25,10 +25,10 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 @keyframes bn{0%{opacity:0;transform:translateX(-50%) scale(1.4)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #vig{inset:0;box-shadow:inset 0 0 160px 40px #c00;opacity:0}
 #ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
-#ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
+#ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}
 </style></head><body>
 <div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [E]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
-<div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Right click</b> (hold): aim down sights &nbsp; <b>E</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol &nbsp; <b>2</b> sword &nbsp; <b>3</b> assault rifle (full auto) &nbsp; <b>4</b> pump shotgun &nbsp; <b>5</b> combat knife &nbsp; (or mouse wheel)<br><b>R</b> reload<br>Zombies drop coins: <b>B</b> ammo for current gun &nbsp; <b>H</b> health &nbsp; <b>U</b> melee upgrade</p><div id="story" style="max-width:560px;margin:14px auto 0;padding:12px 16px;border:1px solid #39e6c355;border-radius:10px;background:#0a1220cc;font-size:13px;line-height:1.55;text-align:left;color:#c9d6ea"><b style="color:#39e6c3;letter-spacing:.12em">THE STORY</b><br>Three days after the outbreak began, the last working radio in Harrow Valley went silent. The city's evacuation convoy never arrived. You woke up in a half-collapsed watchtower with a pistol, a pack of ammo, and a single message left on the radio: <i>"Hold the ridge. We're coming back for you."</i> Nobody came back. Instead, the dead kept coming, one wave after another, each one stronger than the last. Every zombie you put down drops coins. Every coin is another round, another gun, another night you survive. Hold the ridge, and maybe someone will find you.</div><button id="go">PLAY</button><div id="mpBox" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;align-items:center"><button id="hostBtn" style="background:#2a7a4a">HOST CO-OP</button><div><input id="joinCode" maxlength="4" placeholder="CODE" style="width:120px;padding:8px;font:700 18px system-ui;text-align:center;letter-spacing:.2em;text-transform:uppercase;background:#05070a;color:#fff;border:1px solid #fff6;border-radius:6px"> <button id="joinBtn" style="background:#2a5fa0">JOIN</button></div><p id="mpStatus" style="font-size:14px;min-height:1.2em;margin:4px 0"></p></div></div>
+<div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Right click</b> (hold): aim down sights &nbsp; <b>E</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol &nbsp; <b>2</b> sword &nbsp; <b>3</b> assault rifle (full auto) &nbsp; <b>4</b> pump shotgun &nbsp; <b>5</b> combat knife &nbsp; (or mouse wheel)<br><b>R</b> reload<br>Zombies drop coins: <b>B</b> ammo for current gun &nbsp; <b>H</b> health &nbsp; <b>U</b> melee upgrade</p><div id="story" style="max-width:560px;margin:14px auto 0;padding:12px 16px;border:1px solid #39e6c355;border-radius:10px;background:#0a1220cc;font-size:13px;line-height:1.55;text-align:left;color:#c9d6ea"><b style="color:#39e6c3;letter-spacing:.12em">THE STORY</b><br>Three days after the outbreak began, the last working radio in Harrow Valley went silent. The city's evacuation convoy never arrived. You woke up in a half-collapsed watchtower with a pistol, a pack of ammo, and a single message left on the radio: <i>"Hold the ridge. We're coming back for you."</i> Nobody came back. Instead, the dead kept coming, one wave after another, each one stronger than the last. Every zombie you put down drops coins. Every coin is another round, another gun, another night you survive. Hold the ridge, and maybe someone will find you.</div><button id="go">PLAY</button><div id="mpBox" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;align-items:center"><button id="hostBtn">HOST CO-OP</button><div><input id="joinCode" maxlength="4" placeholder="CODE" style="width:120px;padding:8px;font:700 18px system-ui;text-align:center;letter-spacing:.2em;text-transform:uppercase;background:#05070a;color:#fff;border:1px solid #fff6;border-radius:6px"> <button id="joinBtn">JOIN</button></div><p id="mpStatus" style="font-size:14px;min-height:1.2em;margin:4px 0"></p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -695,7 +695,7 @@ function storyRestore(){story.on=false;stairOn=false;storyLim=ARENA-1;storyWalls
  story.floorG.visible=story.lotG.visible=story.cutG.visible=false;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;
  if(story.capEl){story.capEl.style.display='none';story.endEl.style.display='none'}}
 
-function showEnd(html){const e=story.endEl;e.innerHTML=html+'<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="seAgain" style="font:700 15px system-ui;padding:11px 22px;border-radius:9px;border:0;background:#39e6c3;color:#071018;cursor:pointer">PLAY AGAIN</button><button id="seMenu" style="font:700 15px system-ui;padding:11px 22px;border-radius:9px;border:1px solid #ffffff40;background:#182238;color:#fff;cursor:pointer">MENU</button></div>';
+function showEnd(html){const e=story.endEl;e.innerHTML=html+'<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="seAgain">PLAY AGAIN</button><button id="seMenu">MENU</button></div>';
  e.style.display='flex';$('seAgain').onclick=()=>storyBegin();$('seMenu').onclick=()=>storyMenu()}
 function storyMenu(){storyRestore();$('ov').style.display='flex';$('msg').textContent='First-person zombie survival. Pick STORY MODE to escape Reactor 7, or PLAY for endless waves.';$('go').textContent='PLAY'}
 
@@ -806,7 +806,7 @@ dwStyle.textContent=`
 .dwAch div{width:196px;padding:9px 10px;border-radius:10px;border:1px solid #ffffff20;text-align:left;font:13px system-ui;background:#121a2e;color:#8da0c0}
 .dwAch div.on{border-color:#39e6c3;background:#0f2a2a;color:#dfe8f5}
 .dwAch b{display:block;color:#fff;font:800 14px system-ui}
-.dwBtn{font:700 15px system-ui;padding:10px 22px;border-radius:9px;border:1px solid #ffffff40;background:#182238;color:#fff;cursor:pointer}
+
 @media (max-width:600px){#dwmap{width:110px;height:110px;top:50px}#dwFeed{width:200px;top:140px}.dwc{width:100%}}
 `;
 document.head.appendChild(dwStyle);
@@ -817,7 +817,7 @@ const hudX=mkEl('dwx'),feedEl=mkEl('dwFeed'),toastEl=mkEl('dwToast'),perkEl=mkEl
 const mapC=document.createElement('canvas');mapC.id='dwmap';mapC.width=mapC.height=150;document.body.appendChild(mapC);
 const mapX=mapC.getContext('2d');
 perkEl.innerHTML='<h2 id="dwpT"></h2><p id="dwpS"></p><div class="dwCards" id="dwpC"></div><p>Pick one upgrade to keep going</p>';
-helpEl.innerHTML='<h2>Controls</h2><p><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look</p><p><b>Left click</b> fire or slash &nbsp; <b>Right click</b> aim &nbsp; <b>R</b> reload &nbsp; <b>1-5</b> or wheel switch weapons</p><p><b>G</b> throw grenade &nbsp; <b>E</b> spin move &nbsp; <b>B</b> buy ammo &nbsp; <b>H</b> buy health &nbsp; <b>U</b> buy melee damage</p><p><b>Tab</b> show or hide this help &nbsp; <b>Esc</b> pause</p><button class="dwBtn" id="dwHelpX">Close</button>';
+helpEl.innerHTML='<h2>Controls</h2><p><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look</p><p><b>Left click</b> fire or slash &nbsp; <b>Right click</b> aim &nbsp; <b>R</b> reload &nbsp; <b>1-5</b> or wheel switch weapons</p><p><b>G</b> throw grenade &nbsp; <b>E</b> spin move &nbsp; <b>B</b> buy ammo &nbsp; <b>H</b> buy health &nbsp; <b>U</b> buy melee damage</p><p><b>Tab</b> show or hide this help &nbsp; <b>Esc</b> pause</p><button id="dwHelpX">Close</button>';
 
 // ---------- small helpers ----------
 const dwReadJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:d}catch(e){return d}};
@@ -1221,12 +1221,12 @@ function openRecords(){
     +'</div>'
     +dwRecordsExtra()
     +'<p>Achievements '+Object.keys(dwAch).length+'/'+DW_ACHS.length+'</p><div class="dwAch">'+achHTML+'</div>'
-    +'<button class="dwBtn" id="dwRecX">Close</button>';
+    +'<button id="dwRecX">Close</button>';
   recEl.style.display='flex';
   recEl.querySelector('#dwRecX').onclick=()=>{recEl.style.display='none'};
 }
 const dwRecBtn=document.createElement('button');
-dwRecBtn.id='dwRecBtn';dwRecBtn.className='dwBtn';dwRecBtn.textContent='RECORDS';
+dwRecBtn.id='dwRecBtn';dwRecBtn.dwRecBtn.textContent='RECORDS';
 dwRecBtn.style.marginTop='6px';dwRecBtn.onclick=openRecords;
 $('ov').insertBefore(dwRecBtn,$('go'));
 
@@ -1727,17 +1727,17 @@ window.dwSensNow=dwSens;
 function dwSaveOpts(){try{localStorage.setItem(DW_OPT_KEY,JSON.stringify(dwOpts))}catch(e){}}
 
 const dwOptBtn=document.createElement('button');
-dwOptBtn.className='dwBtn';dwOptBtn.style.marginTop='6px';dwOptBtn.textContent='OPTIONS';
+dwOptBtn.dwOptBtn.style.marginTop='6px';dwOptBtn.textContent='OPTIONS';
 const dwOptPanel=document.createElement('div');
 dwOptPanel.id='dwOpts';
 dwOptPanel.style.cssText='display:none;flex-direction:column;gap:10px;align-items:center;margin-top:8px;font:14px system-ui;color:#dfe8f5';
 const dwSensRow=document.createElement('label');
 dwSensRow.style.cssText='display:flex;gap:10px;align-items:center';
 dwSensRow.innerHTML='Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.1" id="dwSensIn" style="width:180px"> <span id="dwSensOut"></span>';
-const dwNumsBtn=document.createElement('button');dwNumsBtn.className='dwBtn';
-const dwMapBtn=document.createElement('button');dwMapBtn.className='dwBtn';
-const dwTipsBtn=document.createElement('button');dwTipsBtn.className='dwBtn';dwTipsBtn.textContent='Show all tips again';
-const dwResetBtn=document.createElement('button');dwResetBtn.className='dwBtn';dwResetBtn.textContent='Erase all records';
+const dwNumsBtn=document.createElement('button');dwNumsBtn.
+const dwMapBtn=document.createElement('button');dwMapBtn.
+const dwTipsBtn=document.createElement('button');dwTipsBtn.dwTipsBtn.textContent='Show all tips again';
+const dwResetBtn=document.createElement('button');dwResetBtn.dwResetBtn.textContent='Erase all records';
 dwOptPanel.appendChild(dwSensRow);
 dwOptPanel.appendChild(dwNumsBtn);
 dwOptPanel.appendChild(dwMapBtn);

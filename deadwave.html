@@ -292,7 +292,9 @@ recV+=g.k.imp+R()*2;recYaw=(R()-.5)*.6;camKick+=g.k.cam;spread+=g.k.sp;slideT=g.
 if(g.kind==='mag')ejectShell(g)}
 function doSpin(f){if(mp.role||spinCd>0||!P.alive||state!=='play')return;spinT=SPIN;spinCd=3;spinId++;P.inv=Math.max(P.inv,SPIN+.1);
 P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150);S.whoosh()}
-function die(){if(story.on){storyFail();return}state='dead';try{parent.postMessage({xenScore:score},'*')}catch(e){}P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
+function die(){
+ if(!P.revivedThisLife&&R()<.3){P.revivedThisLife=true;P.hp=60;P.inv=2;P.alive=true;banner('A MEDIC REVIVES YOU!');sfx(880,.2,'triangle',.08);return}
+ if(story.on){storyFail();return}state='dead';try{parent.postMessage({xenScore:score},'*')}catch(e){}P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
 // ===== MULTIPLAYER: co-op horde. The host runs the zombies; friends join with a 4-letter code (PeerJS) =====
 // Connection settings: STUN finds the direct route, TURN relays the connection when the direct route is blocked (TCP on port 443 gets through most firewalls)
 // YOUR Render server address (no https://). Example: xen-peer.onrender.com
@@ -420,7 +422,7 @@ function mpRender(dt){
 $('hostBtn').onclick=()=>{mpHost();$('hostBtn').disabled=true};
 $('joinBtn').onclick=()=>mpJoin($('joinCode').value);
 
-function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;reloadT=0;coins=0;weapon=0;pendW=-1;drawK=1;swordDmg=45;swingT=0;
+function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.revivedThisLife=false;P.inv=0;wave=score=kills=0;spinCd=spinT=0;reloadT=0;coins=0;weapon=0;pendW=-1;drawK=1;swordDmg=45;swingT=0;
 for(const k in GUNS){const g=GUNS[k];g.a={mag:g.mag,res:g.res0};g.locked=false}pumpT=pumpDelay=0;
 rec=recV=camKick=spread=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=0;nextWave()}
 // input
@@ -698,7 +700,8 @@ for(let i=0;i<7;i++){const pf=new THREE.Mesh(new THREE.SphereGeometry(.4+R()*.25
  story.flashEl=document.createElement('div');story.flashEl.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:41';
  story.endEl=document.createElement('div');story.endEl.style.cssText='position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#05070ccc;text-align:center;padding:20px;color:#e8f0ff';
  document.body.append(story.capEl,story.flashEl,story.endEl);
- const sb=document.createElement('button');sb.id='storyBtn';sb.textContent='STORY MODE';sb.onclick=storyBegin;$('ov').insertBefore(sb,$('go'));
+ const sb=document.createElement('button');sb.id='storyBtn';sb.textContent='STORY MODE';sb.onclick=()=>storyBegin(false);$('ov').insertBefore(sb,$('go'));
+ if(storyLoad()){const cb=document.createElement('button');cb.id='storyCont';cb.textContent='CONTINUE STORY';cb.onclick=()=>storyBegin(true);$('ov').insertBefore(cb,$('go'))}
 }
 
 // ================= CITY (normal play) =================
@@ -765,7 +768,7 @@ function showEnd(html){const e=story.endEl;e.innerHTML=html+'<div style="display
  e.style.display='flex';$('seAgain').onclick=()=>storyBegin();$('seMenu').onclick=()=>storyMenu()}
 function storyMenu(){storyRestore();$('ov').style.display='flex';$('msg').textContent='First-person zombie survival. Pick STORY MODE to escape Reactor 7, or PLAY for endless waves.';$('go').textContent='PLAY'}
 
-function storyBegin(){if(mp.role)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+function storyBegin(resume){if(mp.role)return;if(!resume)storyClearSave();AC=AC||new(window.AudioContext||window.webkitAudioContext)();
  storyRestore();storyHide();story.on=true;storyLim=200;
  story.steps=[8,7,6,5,4,3,2,1].map(n=>({t:'floor',n})).concat([{t:'door'},{t:'lot'}]);
  story.stepI=0;story.card=false;story.t0=0;story.nextT=0;story.cutSkip=false;story.boomT=-1;story.flash=0;story.lotBuilt=false;
@@ -775,7 +778,7 @@ function storyBegin(){if(mp.role)return;AC=AC||new(window.AudioContext||window.w
  reset();toSpawn=0;
  VM.visible=false;scene.fog=null;scene.background=new THREE.Color(0x000000);
  story.capEl.style.display='block';story.endEl.style.display='none';$('ov').style.display='none';
- state='cut';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()}
+ const sv=resume?storyLoad():null;if(sv&&sv.stepI>=0&&sv.stepI<story.steps.length){story.cutG.visible=false;story.capEl.style.display='none';VM.visible=true;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);state='play';story.stepI=sv.stepI;startStep()}else{state='cut'}renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()}
 
 function endCut(){story.cutG.visible=false;story.capEl.style.display='none';story.flashEl.style.opacity=0;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;state='play';story.cutSkip=false;story.stepI=0;startStep()}
 
@@ -798,7 +801,11 @@ function cutTick(dt){const c=story.cut;if(story.cutSkip){endCut();return}
   if(bt>7)story.boomG.visible=false}
  story.flash=Math.max(0,story.flash-dt*.4);story.flashEl.style.opacity=story.flash}
 
-function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;stairOn=false;
+const STORY_KEY='dw_story_v1';
+function storySaveNow(){try{localStorage.setItem(STORY_KEY,JSON.stringify({stepI:story.stepI,t:Date.now()}))}catch(e){}}
+function storyLoad(){try{return JSON.parse(localStorage.getItem(STORY_KEY))}catch(e){return null}}
+function storyClearSave(){try{localStorage.removeItem(STORY_KEY)}catch(e){}}
+function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;stairOn=false;storySaveNow();
  if(s.t==='floor'){buildFloor(s.n);wave=9-s.n;P.p.set(-10,0,-10);P.v.set(0,0,0);toSpawn=36;spawnT=1.5;banner('FLOOR '+s.n)}
  else if(s.t==='door'){wave=8;toSpawn=40;spawnT=2;st.spawns=[];for(let i=0;i<16;i++)st.spawns.push([rnd(-8,8),-11]);banner('HOLD THE FRONT DOOR')}
  else if(s.t==='lot'){buildLot();wave=8;toSpawn=60;spawnT=2.5;P.p.set(0,0,-16.5);P.v.set(0,0,0);st.lotBuilt=true;banner('PARKING LOT · FIND THE KEYCARD')}

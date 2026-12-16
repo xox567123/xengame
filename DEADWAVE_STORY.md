@@ -54,7 +54,8 @@ restarts at the current chapter. Clearing site data erases it.
 When you die, a medic revives you with 30% chance, once per life.
 
 ## Status
-- **Part One (chapters 1-3) is in the game.** It runs in the city, with about 30 minutes of cutscenes.
-- Gameplay for chapters 1-3 is set to about 3 hours by kill counts and hold timers. This is an estimate and needs a playtest to tune.
-- Chapter 4 (Transit Dark) and chapters 5-12 are not built yet.
+- **All 12 chapters are in the game**, running in the city.
+- Cutscenes total about 91 minutes (1 hour 30 minutes), with 30 shots per chapter at the 1.2x pacing.
+- Gameplay is set by kill counts and hold timers: about 7,460 zombies across clear stages and 2 hours of holds, plus reach and boss stages. Total play time depends on how fast zombies go down, so this needs a playtest to tune toward the 10-hour target.
 - Save is in the browser: each chapter saves on start, and Continue resumes at the current chapter, skipping its cutscene.
+- The city is still the same size. A bigger map is a separate pass.

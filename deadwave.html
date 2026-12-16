@@ -863,6 +863,253 @@ const CHAPTERS=[
    {t:'hold',x:0,z:0,r:6,secs:900,label:'Hold the centre of the street while the horde pushes in.'},
    {t:'boss',label:'A large zombie is coming up Mill Road. Kill it.'},
    {t:'clear',n:500,label:'Clear the last of the wave.'}
+ ]},
+ {title:'Transit Dark',shots:[
+   sh('TRANSIT DARK · DAY FOUR',16.7,0.00),
+   sh('The transit tunnel under Mill Road is black water up to your knees.',16.7,0.31),
+   sh('Your flashlight shows graffiti: arrows, dates, and one name written over and over. Ivy.',16.7,0.62),
+   sh('Ivy Chen sits on a crate of spare breakers at the switchgear, a radio in one hand.',16.7,0.93),
+   sh('She looks at you like you are late.',16.7,1.24),
+   sh('"The pumps are failing one by one. I can keep two alive. Not three."',16.7,1.55),
+   sh('Ivy explains the coolant loop: a ring of pumps, valves, and a switchgear that routes power.',16.7,1.86),
+   sh('If the switchgear trips, the pumps stop. If the pumps stop, the core starts to heat.',16.7,2.17),
+   sh('You ask why the plant\'s own staff never came down to fix it. Ivy\'s face changes.',16.7,2.48),
+   sh('"They did. A team came into the tunnels three nights ago. None of them came back up."',16.7,2.79),
+   sh('Something heavy moves in the water upstream.',16.7,3.10),
+   sh('Ivy hands you a breaker. "Carry it to the junction box at the far end. Keep it dry."',16.7,3.41),
+   sh('The dead come down the ramp into the water, walking the way people walk in a bad dream.',16.7,3.72),
+   sh('Ivy says the convoy\'s route was changed by a signed order from the state office.',16.7,4.03),
+   sh('"The buses were meant to cross the Harrow bridge. The order sent them into the flood channel."',16.7,4.34),
+   sh('Nobody knew the channel would flood. Except the people who wrote the order.',16.7,4.65),
+   sh('Your light catches a bus half-submerged in the tunnel, doors open, seats full.',16.7,4.96),
+   sh('Nobody inside is moving. Nobody inside is going to.',16.7,5.27),
+   sh('You set the breaker in the junction box. The tunnel lights come back one by one.',16.7,5.58),
+   sh('Ivy on the radio: "Pump four is coming back. Good. Now we need the switchgear."',16.7,5.89),
+   sh('Hold the junction. The water is rising, and so are they.',16.7,6.20)
+ ],stages:[
+   {t:'reach',x:-16,z:-16,r:3.5,label:'Reach the transit junction and set the breaker.'},
+   {t:'clear',n:300,label:'Hold the tunnel while the water rises.'},
+   {t:'hold',x:8,z:-8,r:6,secs:600,label:'Hold the switchgear while Ivy restores power.'},
+   {t:'clear',n:350,label:'Clear the flooded tunnel.'}
+ ]},
+ {title:'Coolant Loop',shots:[
+   sh('COOLANT LOOP · DAY FIVE',16.7,0.00),
+   sh('The control room of Reactor 7 is a room of dead screens and green emergency lamps.',16.7,0.31),
+   sh('Ivy works the pump panel with the calm of someone who has been scared too long to feel it.',16.7,0.62),
+   sh('She talks while she works. About her father, a welder, who helped build the first pumps.',16.7,0.93),
+   sh('About the plant, the town that grew around it, and the school trips that came to see it.',16.7,1.24),
+   sh('Dana Reyes is somewhere in the upper control room. Ivy has not spoken to her in six hours.',16.7,1.55),
+   sh('Pump five will not restart. A cable has been chewed through.',16.7,1.86),
+   sh('You are sent up the pump house stairs to splice it under fire.',16.7,2.17),
+   sh('The stairwell is narrow. The dead come from both ends.',16.7,2.48),
+   sh('A child\'s radio plays a song on the landing above, a song that means nothing anymore.',16.7,2.79),
+   sh('Ivy: "Splice it, seal it, and get out. The core temperature is at the warning line."',16.7,3.10),
+   sh('You splice the cable. Pump five spins. The control room cheers over the radio.',16.7,3.41),
+   sh('Then a second alarm: the relief valve has seized.',16.7,3.72),
+   sh('Ivy says it can be freed by hand, but someone has to hold the lever while the pressure bleeds.',16.7,4.03),
+   sh('The lever is in a room full of the dead, and the room is slowly filling with steam.',16.7,4.34),
+   sh('Marcus, on the armoury radio: "Whoever is in the pump house, the horde is climbing Mill Road."',16.7,4.65),
+   sh('Every direction is a fight now.',16.7,4.96),
+   sh('The core temperature ticks down by one degree. Then back up.',16.7,5.27),
+   sh('Ivy: "Hold. Hold. Hold."',16.7,5.58),
+   sh('The relief valve opens. Steam roars. The room goes white.',16.7,5.89),
+   sh('When the white clears, the pumps are running and the core is cooling. For now.',16.7,6.20),
+   sh('Ivy has found a message in the control room log, timestamped three days ago.',16.7,6.51),
+   sh('It says: "Do not restart the coolant loop. Let it run down. Authority: Director."',16.7,6.82)
+ ],stages:[
+   {t:'clear',n:300,label:'Hold the pump house stairs.'},
+   {t:'reach',x:0,z:-16,r:3.5,label:'Reach the pump house lever.'},
+   {t:'hold',x:-8,z:8,r:6,secs:600,label:'Hold the lever while the pressure bleeds.'},
+   {t:'clear',n:350,label:'Clear the horde climbing Mill Road.'}
+ ]},
+ {title:'The Clinic',shots:[
+   sh('THE CLINIC · DAY FIVE, EVENING',16.7,0.00),
+   sh('Dr. Ellis Park gets a call from the clinic. It is not a call. It is an alarm.',16.7,0.31),
+   sh('The clinic is in the old community hall. It has survived three days, and it is full.',16.7,0.62),
+   sh('Medics Priya and Owen are inside with sixteen patients and one fragile generator.',16.7,0.93),
+   sh('Ellis takes you through the back alley, past the barricade and the wrecked bus stop.',16.7,1.24),
+   sh('A woman lies in the alley, bleeding into the gutter. A medic kneels over her, counting breaths.',16.7,1.55),
+   sh('"She\'s going to make it," Priya says. "Barely. Like everyone."',16.7,1.86),
+   sh('Inside, the patients are laid out in rows. Some sleep. Some stare at nothing.',16.7,2.17),
+   sh('The tallest patient is a teenager named Jonah, with a bandaged arm. He asks if the plant is still on fire.',16.7,2.48),
+   sh('You tell him it isn\'t. Yet.',16.7,2.79),
+   sh('Ellis hands you a box of antibiotics and a map with a red square: the pharmacy stock in the basement.',16.7,3.10),
+   sh('The basement smells of formaldehyde. Something moves under the shelves.',16.7,3.41),
+   sh('The stock is there. Enough for three days, if nobody else gets bitten.',16.7,3.72),
+   sh('On the way back, the first of the infected come through the front door.',16.7,4.03),
+   sh('Priya shouts a warning. Owen drags the door closed. The door does not stay closed.',16.7,4.34),
+   sh('The horde is in the hall. The patients are awake now.',16.7,4.65),
+   sh('Ellis says: "We protect the people who cannot stand up."',16.7,4.96),
+   sh('The medics fight beside you with whatever they can carry: a fire axe, an extinguisher, a chair.',16.7,5.27),
+   sh('You hold the hall while the generator coughs and the lights go dim.',16.7,5.58),
+   sh('When the sun comes up, the hall is still standing. The patients are still alive. Most of them.',16.7,5.89)
+ ],stages:[
+   {t:'reach',x:12,z:-8,r:3.5,label:'Reach the clinic on the other side of the alley.'},
+   {t:'clear',n:300,label:'Clear the alley and the front door.'},
+   {t:'hold',x:0,z:-12,r:6,secs:600,label:'Hold the hall until the generator holds.'},
+   {t:'clear',n:350,label:'Clear the last of the infected.'}
+ ]},
+ {title:'Radio Tower',shots:[
+   sh('RADIO TOWER · DAY SIX',16.7,0.00),
+   sh('From the top of the hill the radio tower stands over the valley like a needle.',16.7,0.31),
+   sh('The climb is a ladder of rust and wind. The dead stand at the bottom like bored sentries.',16.7,0.62),
+   sh('Dana Reyes is in the transmitter room at the top, under a dying lamp.',16.7,0.93),
+   sh('She is thin and sunburned, holding a rifle she has never fired until now.',16.7,1.24),
+   sh('"You came," she says. "I wasn\'t sure anyone would."',16.7,1.55),
+   sh('Dana tells you what happened in the control room the night the outbreak began.',16.7,1.86),
+   sh('A call came in from the state office. Someone named the Director ordered the buses rerouted and the bridge closed.',16.7,2.17),
+   sh('The plant staff were told to keep the reactor at full power for one more day.',16.7,2.48),
+   sh('Dana refused. She was locked in the control room by a man in a grey coat.',16.7,2.79),
+   sh('She has his name on a card in her pocket: Director Owen Vance.',16.7,3.10),
+   sh('"Take this to Ivy. Take it to anyone who will listen."',16.7,3.41),
+   sh('The transmitter lights flicker. Something is climbing the ladder.',16.7,3.72),
+   sh('"The signal draws them," Dana says. "Keep them off me until the broadcast is sent."',16.7,4.03),
+   sh('The broadcast will tell the state the truth about Harrow Valley. If it gets through.',16.7,4.34),
+   sh('The tower shakes. The ladder rings under the weight of the dead.',16.7,4.65),
+   sh('Hold the tower. Dana sends the message one line at a time.',16.7,4.96),
+   sh('The message is sent. Far away, a dispatcher hears it and answers.',16.7,5.27),
+   sh('The reply is one line: "Stand by. Relief is moving toward the Harrow bridge."',16.7,5.58),
+   sh('Nobody says when. And the bridge is still closed.',16.7,5.89)
+ ],stages:[
+   {t:'reach',x:-20,z:20,r:3.5,label:'Climb to the transmitter room.'},
+   {t:'clear',n:300,label:'Hold the ladder while Dana sends the signal.'},
+   {t:'hold',x:-20,z:20,r:6,secs:600,label:'Hold the tower until the broadcast is sent.'},
+   {t:'clear',n:350,label:'Clear the hill below the tower.'}
+ ]},
+ {title:'Reactor Hall',shots:[
+   sh('REACTOR HALL · DAY SIX, NIGHT',16.7,0.00),
+   sh('The reactor hall is a cathedral of concrete and steel, lit by red warning lights.',16.7,0.31),
+   sh('At its centre sits the core housing, humming like a hive.',16.7,0.62),
+   sh('Ivy meets you on the catwalk. She has a new scar across her chin and a new kind of calm.',16.7,0.93),
+   sh('"The core is at critical. We have hours, not days," she says.',16.7,1.24),
+   sh('The Director\'s team has left. Their trucks are at the loading dock, engines running.',16.7,1.55),
+   sh('Someone is still inside: a man in a grey coat, sitting in the observation booth, watching.',16.7,1.86),
+   sh('Marcus says: "That\'s the Director."',16.7,2.17),
+   sh('The man looks down through the glass and lifts a hand in a small, polite wave.',16.7,2.48),
+   sh('Then he leaves by the service stairs.',16.7,2.79),
+   sh('The dead have come up from the basement, following the hum of the core.',16.7,3.10),
+   sh('At the far end of the hall stands the Warden, with a new scar where its heart should be.',16.7,3.41),
+   sh('It is the thing that broke through the armoury wall. It wants the core.',16.7,3.72),
+   sh('Ivy says the coolant loop needs one last valve opened deep under the core housing.',16.7,4.03),
+   sh('You have to hold the hall while she opens it.',16.7,4.34),
+   sh('The hall goes dark. Every warning light flashes at once.',16.7,4.65),
+   sh('The Warden roars, and the whole building answers.',16.7,4.96),
+   sh('Ivy shouts: "Valve open in two minutes. Keep them off me."',16.7,5.27),
+   sh('Hold the hall for two minutes that feel like the whole night.',16.7,5.58),
+   sh('The valve turns. The hum of the core drops by a note. Then another.',16.7,5.89)
+ ],stages:[
+   {t:'clear',n:250,label:'Hold the catwalk while Ivy goes down.'},
+   {t:'boss',label:'The Warden is in the hall. Bring it down.'},
+   {t:'hold',x:0,z:0,r:6,secs:600,label:'Hold the hall until the valve is open.'},
+   {t:'clear',n:350,label:'Clear the basement stairs.'}
+ ]},
+ {title:'The Lie',shots:[
+   sh('THE LIE · DAY SEVEN',16.7,0.00),
+   sh('Ivy finds the plant\'s records in a locked office behind the control room.',16.7,0.31),
+   sh('Shipping manifests, emergency routes, and one memo marked "For the Director\'s eyes only".',16.7,0.62),
+   sh('The memo says the convoy will be routed over the flood channel, to "clear the valley of unnecessary people".',16.7,0.93),
+   sh('Unnecessary people. The phrase is signed by the Director\'s office, and dated the day before the fever began.',16.7,1.24),
+   sh('Marcus reads it twice. Then he sits down on the floor.',16.7,1.55),
+   sh('"My brother was on that convoy," he says. "He was too ill to get on the bus. They left him."',16.7,1.86),
+   sh('Ellis presses a hand over her mouth. Priya does not look up from her notes.',16.7,2.17),
+   sh('Ivy puts the memo in a waterproof case. "This goes with us."',16.7,2.48),
+   sh('Dana listens on the radio and says nothing for a long time.',16.7,2.79),
+   sh('Then: "The Director is leaving from the old airfield at dawn. I heard the flight plan."',16.7,3.10),
+   sh('The airfield is beyond the ridge, past the quarry road.',16.7,3.41),
+   sh('If you go there, the dead will follow the sound.',16.7,3.72),
+   sh('If you don\'t, the Director walks away, and the memo means nothing.',16.7,4.03),
+   sh('Marcus picks up his rifle. "Then we go."',16.7,4.34),
+   sh('Ellis asks who will keep the clinic running. Priya answers without looking up: "I will."',16.7,4.65),
+   sh('The dawn is grey. The quarry road is a river of mud.',16.7,4.96),
+   sh('At the top of the ridge, the airfield lights are on. A helicopter is warming up.',16.7,5.27),
+   sh('At the edge of the lights, someone raises a hand. It is Dana, with the radio.',16.7,5.58),
+   sh('"Hurry," she says. "He doesn\'t know you know."',16.7,5.89)
+ ],stages:[
+   {t:'reach',x:-24,z:-24,r:3.5,label:'Reach the quarry road.'},
+   {t:'clear',n:300,label:'Hold the quarry road against the dead.'},
+   {t:'hold',x:24,z:24,r:6,secs:600,label:'Hold the ridge until the helicopter lifts.'},
+   {t:'clear',n:350,label:'Clear the airfield fence.'}
+ ]},
+ {title:'Evacuation Drive',shots:[
+   sh('EVACUATION DRIVE · DAY SEVEN, MORNING',16.7,0.00),
+   sh('The last bus in Harrow Valley is painted with the plant\'s logo and a bullet hole through the windshield.',16.7,0.31),
+   sh('Twelve survivors are on board: children, nurses, and Tomas with his toy truck.',16.7,0.62),
+   sh('Marcus drives. Ellis sits at the front counting heads. Ivy sits in the back with the memo.',16.7,0.93),
+   sh('The route to the bridge runs down Mill Road, past the armoury, and across the square.',16.7,1.24),
+   sh('The bridge is closed, but the state\'s order says a convoy will open it.',16.7,1.55),
+   sh('Radio silence. Then Dana: "The bridge gate is manned. They\'re waiting for you."',16.7,1.86),
+   sh('The dead see the bus and come out of every alley.',16.7,2.17),
+   sh('A cracked windshield, a burst tyre, a fire on the square. The bus keeps moving.',16.7,2.48),
+   sh('Tomas presses his face to the window and waves at the zombies as if they were friends.',16.7,2.79),
+   sh('Ellis says softly: "Keep waving, Tomas. Keep them curious."',16.7,3.10),
+   sh('Marcus swerves round a wrecked car and the bus lifts onto two wheels.',16.7,3.41),
+   sh('The bus lands with a crash. Everyone is still alive.',16.7,3.72),
+   sh('The square is full of the dead now. The bridge is one kilometre away.',16.7,4.03),
+   sh('You get out and walk in front of the bus, clearing the way with whatever you have.',16.7,4.34),
+   sh('At the bridge, a line of trucks, and soldiers whose faces you cannot see behind their visors.',16.7,4.65),
+   sh('The gate opens. One soldier says, quietly, "We were told not to come back for you."',16.7,4.96),
+   sh('Marcus stares. "You were supposed to come for us."',16.7,5.27),
+   sh('The soldier does not answer.',16.7,5.58),
+   sh('The bus crosses the bridge. The gate closes behind it.',16.7,5.89)
+ ],stages:[
+   {t:'reach',x:24,z:0,r:3.5,label:'Reach the bus at the square.'},
+   {t:'clear',n:400,label:'Clear the dead around the bus.'},
+   {t:'hold',x:0,z:0,r:6,secs:600,label:'Hold the square while the bus is refuelled.'},
+   {t:'clear',n:300,label:'Clear the road to the bridge.'}
+ ]},
+ {title:'Meltdown Clock',shots:[
+   sh('MELTDOWN CLOCK · DAY SEVEN, NIGHT',16.7,0.00),
+   sh('The reactor monitor shows nine minutes to critical. Then eight. The clock does not stop.',16.7,0.31),
+   sh('Ivy is back at the switchgear, cables in her teeth and sweat on her face.',16.7,0.62),
+   sh('The shutdown rods are stuck. Only a manual override can drop them.',16.7,0.93),
+   sh('The override is in the reactor hall, down the central stair, behind a steel door that is buckling.',16.7,1.24),
+   sh('You run. The dead run too, and they are faster than they look.',16.7,1.55),
+   sh('The stairs are slick with something dark. Your boots slide and catch and slide again.',16.7,1.86),
+   sh('Dana: "Four minutes. You have four minutes."',16.7,2.17),
+   sh('The steel door opens onto a room of coolant pipes and a single red lever.',16.7,2.48),
+   sh('The lever is locked. The key is in the pocket of a grey coat, on the man who has run from you all night.',16.7,2.79),
+   sh('He is on the catwalk above, trying to reach the helicopter on the roof.',16.7,3.10),
+   sh('You climb. He sees you and laughs, a thin, tired laugh.',16.7,3.41),
+   sh('"You think a few people matter," he says. "You think a valley matters."',16.7,3.72),
+   sh('"Yes," you say, and you take the key.',16.7,4.03),
+   sh('The key turns. The lever drops. The rods fall with a sound like the earth breathing out.',16.7,4.34),
+   sh('The clock stops at ninety seconds.',16.7,4.65),
+   sh('But the coolant pumps need power, and the switchgear is failing in the flooded tunnel below.',16.7,4.96),
+   sh('Ivy on the radio: "I can give you thirty seconds of power. Then it\'s up to you."',16.7,5.27),
+   sh('You hold the switchgear room while the dead close in on the stairs.',16.7,5.58),
+   sh('The power comes on. The hum falls silent. The screen reads: CRITICAL AVERTED.',16.7,5.89)
+ ],stages:[
+   {t:'clear',n:300,label:'Hold the central stair.'},
+   {t:'reach',x:-16,z:-16,r:3.5,label:'Reach the switchgear room.'},
+   {t:'hold',x:0,z:-16,r:6,secs:600,label:'Hold the switchgear while the pumps restart.'},
+   {t:'clear',n:350,label:'Clear the stairs back up.'}
+ ]},
+ {title:'Hold the Ridge',shots:[
+   sh('HOLD THE RIDGE · DAY EIGHT',16.7,0.00),
+   sh('The valley is quiet for the first time in a week. Smoke still rises from the cooling towers.',16.7,0.31),
+   sh('The dead have not gone. They have gathered, drawn by the old radio signal and the sound of the reactor.',16.7,0.62),
+   sh('Dana stands beside you on the ridge with the last working radio.',16.7,0.93),
+   sh('The real relief convoy is coming up the highway from the south.',16.7,1.24),
+   sh('Marcus says the Director was arrested on the helicopter pad. The state office is in shambles.',16.7,1.55),
+   sh('Ellis is counting patients. Priya is counting bandages. Tomas is asleep with his truck.',16.7,1.86),
+   sh('Ivy is in the reactor hall, watching the pumps run on their own power.',16.7,2.17),
+   sh('The memo is in the hands of a reporter from the city. It is on every screen in the state.',16.7,2.48),
+   sh('But the dead do not know any of that. They come up the ridge slowly, like a tide.',16.7,2.79),
+   sh('This is the last fight. Hold the ridge until the convoy arrives.',16.7,3.10),
+   sh('Dana: "Relief is ten minutes out. Ten minutes."',16.7,3.41),
+   sh('Ten minutes is a long time on the ridge.',16.7,3.72),
+   sh('The Warden\'s roar rolls up from the valley. It is coming for the ridge too.',16.7,4.03),
+   sh('Marcus, Ellis, Ivy and Dana stand at your side.',16.7,4.34),
+   sh('The line holds. The sun comes up behind the reactor.',16.7,4.65),
+   sh('The first truck crests the highway. Then the second. Then the convoy of lights.',16.7,4.96),
+   sh('A loudspeaker: "Harrow Valley, this is the state. You are safe."',16.7,5.27),
+   sh('Nobody cheers. Everybody is too tired.',16.7,5.58),
+   sh('Then somebody starts to laugh, and everyone is laughing and crying at once, on the ridge, in the morning light.',16.7,5.89)
+ ],stages:[
+   {t:'clear',n:300,label:'Hold the ridge against the tide.'},
+   {t:'boss',label:'The Warden is climbing the ridge. Stop it.'},
+   {t:'hold',x:0,z:0,r:6,secs:600,label:'Hold the ridge until the convoy arrives.'},
+   {t:'clear',n:350,label:'Clear the last of the dead.'}
  ]}
 ];
 function ringSpawns(){const a=[];for(let i=0;i<24;i++){const t=i/24*TAU;a.push([Math.cos(t)*44,Math.sin(t)*44])}return a}
@@ -902,7 +1149,7 @@ function chTick(dt,alive){const st=story,g=st.goal;if(!g)return;
   if(g.t==='reach'&&toSpawn===0&&alive===0&&Math.hypot(P.p.x-g.x,P.p.z-g.z)>=g.r){toSpawn=6;spawnT=1}
 }
 function storyWin(){storyClearSave();state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();
-  showEnd('<h1 style="margin:0;font:900 36px system-ui;color:#39e6c3">PART ONE COMPLETE</h1><p style="margin:0;max-width:520px">Chapters 1 to 3 are done. Chapter 4, Transit Dark, is not in this update yet.</p>')}
+  showEnd('<h1 style="margin:0;font:900 36px system-ui;color:#39e6c3">THE END</h1><p style="margin:0;max-width:520px">You held the ridge. Thanks for playing Dead Wave.</p>')}
 
 function storyRestore(){story.on=false;stairOn=false;cityOff();clearMarkers();storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
  story.floorG.visible=story.lotG.visible=story.cutG.visible=false;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;
@@ -982,12 +1229,6 @@ story.interact=function(){const st=story;if(!st.on||state!=='play')return;const 
  if(!st.card){banner('KEYCARD REQUIRED');sfx(120,.2,'square',.05);return}
  storyWin()};
 
-function storyWin(){const st=story;state='won';P.alive=false;document.exitPointerLock&&document.exitPointerLock();
- const bonus=Math.round(Math.max(0,600-st.t0)*2)+500,total=Math.round(score+bonus);
- const rating=total>=5000?'S':total>=3500?'A':total>=2000?'B':'C';
- let best=total;try{const b=+localStorage.getItem('dw_story_best')||0;if(total>b)localStorage.setItem('dw_story_best',String(total));else best=b}catch(e){}
- const m=Math.floor(st.t0/60),sec=String(Math.floor(st.t0%60)).padStart(2,'0');
- showEnd('<h1 style="margin:0;font:900 40px system-ui;color:#39e6c3">YOU ESCAPED</h1><p style="margin:0">Rating <b style="font-size:30px">'+rating+'</b></p><p style="margin:0">Time '+m+':'+sec+' · Kills '+kills+' · Keycard bonus 500</p><p style="margin:0">Score <b>'+total+'</b> · Best '+best+'</p>')}
 function storyFail(){const st=story;state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();
  const s=st.steps[st.stepI]||{};const where=s.t==='floor'?'floor '+s.n:s.t==='door'?'the front door':'the parking lot';
  showEnd('<h1 style="margin:0;font:900 40px system-ui;color:#ff4d6d">YOU DIED</h1><p style="margin:0">You fell at '+where+' · Kills '+kills+'</p>')}

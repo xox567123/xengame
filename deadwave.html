@@ -239,7 +239,7 @@ function move(e,dt,wx,wz,ctrl,r){const gh=groundAt(e.p.x,e.p.z),gr=e.p.y<=gh+.00
 if(ctrl){const a=Math.min(1,(gr?9:1.2)*dt);e.v.x+=(wx-e.v.x)*a;e.v.z+=(wz-e.v.z)*a}else if(gr){const k=Math.exp(-5*dt);e.v.x*=k;e.v.z*=k}
 e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<gh){e.p.y=gh;e.v.y=0}
 for(const w of storyWalls){const cx=clamp(e.p.x,w.x0,w.x1),cz=clamp(e.p.z,w.z0,w.z1),dx=e.p.x-cx,dz=e.p.z-cz,d=Math.hypot(dx,dz);if(d<r&&d>1e-6&&e.p.y<w.h){const k=(r-d)/d;e.p.x+=dx*k;e.p.z+=dz*k;const vn=(e.v.x*dx+e.v.z*dz)/d;if(vn<0){e.v.x-=vn*dx/d;e.v.z-=vn*dz/d}}}
-for(const o of (story.on?[]:obs)){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
+for(const o of (story.on||cityOn?[]:obs)){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
 if(story.on&&story.lotBuilt&&e===P){e.p.x=clamp(e.p.x,-18.4,18.4);e.p.z=clamp(e.p.z,-44.4,-14.6)}
 const d=Math.hypot(e.p.x,e.p.z);if(d>storyLim){e.p.x*=storyLim/d;e.p.z*=storyLim/d}}
 // state
@@ -274,7 +274,7 @@ const tmp=new V(),tmpV=new V();
 function trace(o,d){let best=null,bt=1e9,head=false;
 for(const z of zs){if(z.dead||z.rise>0)continue;for(let k=0;k<2;k++){const c=new V(z.p.x,z.p.y+(k?1.7:.95)*z.s,z.p.z),rad=(k?.22:.5)*z.s,oc=c.sub(o),t=oc.dot(d);
 if(t>0&&oc.lengthSq()-t*t<rad*rad&&t<bt){bt=t;best=z;head=!!k}}}
-let ot=90;for(const ob of obs){const ox=o.x-ob.x,oz=o.z-ob.z,a=d.x*d.x+d.z*d.z,b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-ob.r*ob.r,disc=b*b-a*c;
+let ot=90;for(const ob of (cityOn?[]:obs)){const ox=o.x-ob.x,oz=o.z-ob.z,a=d.x*d.x+d.z*d.z,b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-ob.r*ob.r,disc=b*b-a*c;
 if(a>1e-6&&disc>0){const t=(-b-Math.sqrt(disc))/a;if(t>0&&t<ot&&o.y+d.y*t<ob.h)ot=t}}
 for(const w of storyWalls){const t=rayAABB(o,d,w);if(t>0&&t<ot&&o.y+d.y*t<w.h)ot=t}
 if(d.y<0)ot=Math.min(ot,-o.y/d.y);if(best&&bt>ot)best=null;return{best,bt,head,ot,end:o.clone().addScaledVector(d,best?bt:ot)}}
@@ -346,7 +346,7 @@ function mpHostData(c,d){
   else if(d.t==='melee'){meleeAt(d.x,d.z,d.fx,d.fz,d.r,d.c,d.k,d.d)}
 }
 function mpClientData(d){
-  if(d.t==='start'){if(state!=='play'){state='play';P.hp=100;P.alive=true;$('ov').style.display='none';mpStatus('')}}
+  if(d.t==='start'){if(state!=='play'){buildCity();state='play';P.hp=100;P.alive=true;$('ov').style.display='none';mpStatus('')}}
   else if(d.t==='state')netApply(d);
   else if(d.t==='dmg'){if(P.alive&&P.inv<=0){P.hp-=d.a;vig=1;shake=Math.max(shake,.25);hurtRoll=(R()<.5?-1:1)*.09;sfx(90,.2,'sawtooth',.1)}}
 }
@@ -435,7 +435,7 @@ addEventListener('mousedown',e=>{if(state!=='play')return;if(!document.pointerLo
 addEventListener('mouseup',e=>{if(e.button===0)firing=false;if(e.button===2)rmb=false});addEventListener('contextmenu',e=>e.preventDefault());
 let lookSkip=0;document.addEventListener('pointerlockchange',()=>{lookSkip=2});
 addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){if(lookSkip>0){lookSkip--;return}const mxv=clamp(e.movementX,-40,40),myv=clamp(e.movementY,-40,40);const ms=.0022*cam.fov/75*(window.dwSensNow?window.dwSensNow():1);yaw-=mxv*ms;pitch=clamp(pitch-myv*ms,-1.2,1.2);mdx+=mxv;mdy+=myv}});
-$('go').onclick=()=>{if(mp.role==='client')return;storyRestore();AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(state!=='paused')reset();state='play';if(mp.role==='host')mpSend({t:'start'});$('ov').style.display='none';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()};
+$('go').onclick=()=>{if(mp.role==='client')return;storyRestore();AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(state!=='paused')reset();buildCity();state='play';if(mp.role==='host')mpSend({t:'start'});$('ov').style.display='none';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'){state='paused';firing=false;rmb=false;$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}});
 
 // ================= VIEWMODEL ANIMATION =================
@@ -691,8 +691,48 @@ for(let i=0;i<7;i++){const pf=new THREE.Mesh(new THREE.SphereGeometry(.4+R()*.25
  const sb=document.createElement('button');sb.id='storyBtn';sb.textContent='STORY MODE';sb.onclick=storyBegin;$('ov').insertBefore(sb,$('go'));
 }
 
+// ================= CITY (normal play) =================
+// A grid of city blocks with streets between them. Buildings use the same wall list as story mode,
+// so the player, zombies and bullets all collide with them.
+let cityOn=false,cityG=null;const CITY={walls:[],blocks:[-24,-8,8,24]};
+function cityWindowTex(w,h,base){
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.fillStyle=base;g.fillRect(0,0,128,128);
+  for(let y=6;y<128;y+=16)for(let x=6;x<128;x+=16){g.fillStyle=R()<.42?'#ffd98a':'#1a2030';g.fillRect(x,y,8,10)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/4)));t.anisotropy=4;return t}
+function buildCity(){
+  if(cityG){cityG.visible=true;cityOn=true;storyWalls.push(...CITY.walls);storyHide();return}
+  cityG=new THREE.Group();scene.add(cityG);
+  // asphalt covers the whole city; the speckles wrap at the edges so the repeat has no seams
+  const ac=document.createElement('canvas');ac.width=ac.height=256;const ag=ac.getContext('2d');
+  ag.fillStyle='#2a2d33';ag.fillRect(0,0,256,256);
+  for(let i=0;i<3000;i++){const x=R()*256,y=R()*256,sz=1+R()*1.5,v=(R()*40)|0;ag.fillStyle=`rgba(${v},${v},${v},.35)`;
+    for(const dx of[0,-256,256])for(const dy of[0,-256,256])ag.fillRect(x+dx,y+dy,sz,sz)}
+  const at=new THREE.CanvasTexture(ac);at.wrapS=at.wrapT=THREE.RepeatWrapping;at.repeat.set(20,20);at.anisotropy=8;
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(140,140),new THREE.MeshLambertMaterial({map:at}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;cityG.add(ground);
+  const tones=['#1d2433','#2a2430','#202a2a','#2b2d3a','#262a38'];
+  for(const bx of CITY.blocks)for(const bz of CITY.blocks){
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(12,.25,12),new THREE.MeshLambertMaterial({color:0x6d7077}));
+    plate.position.set(bx,.125,bz);plate.receiveShadow=true;cityG.add(plate);
+    const w=6+R()*4,d=6+R()*4,h=6+R()*22;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({map:cityWindowTex(w,h,tones[(R()*tones.length)|0])}));
+    const x=bx+(R()-.5)*2,z=bz+(R()-.5)*2;
+    m.position.set(x,h/2+.25,z);m.castShadow=m.receiveShadow=true;cityG.add(m);
+    CITY.walls.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h:h+.25});
+  }
+  // street lamps at the road crossings (light only, no collision)
+  const pole=new THREE.MeshLambertMaterial({color:0x3a3f48}),bulb=new THREE.MeshBasicMaterial({color:0xffe2a0});
+  for(const x of[-16,0,16])for(const z of[-16,0,16]){
+    const po=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,5,8),pole);po.position.set(x+2.5,2.5,z+2.5);cityG.add(po);
+    const hd=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),bulb);hd.position.set(x+2.5,5.1,z+2.5);cityG.add(hd);
+  }
+  cityOn=true;storyWalls.push(...CITY.walls);storyHide();
+}
+function cityOff(){if(cityG)cityG.visible=false;cityOn=false}
+
 function storyHide(){story.arenaHidden=scene.children.filter(o=>o.geometry&&(o.geometry.type==='CircleGeometry'||o.geometry.type==='TorusGeometry'));story.arenaHidden.forEach(o=>o.visible=false);obs.forEach(o=>{if(o.m)o.m.visible=false})}
-function storyRestore(){story.on=false;stairOn=false;storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
+function storyRestore(){story.on=false;stairOn=false;cityOff();storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
  story.floorG.visible=story.lotG.visible=story.cutG.visible=false;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;
  if(story.capEl){story.capEl.style.display='none';story.endEl.style.display='none'}}
 

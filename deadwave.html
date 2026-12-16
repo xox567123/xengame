@@ -760,7 +760,151 @@ function buildCity(){
 function cityOff(){if(cityG)cityG.visible=false;cityOn=false}
 
 function storyHide(){story.arenaHidden=scene.children.filter(o=>o.geometry&&(o.geometry.type==='CircleGeometry'||o.geometry.type==='TorusGeometry'));story.arenaHidden.forEach(o=>o.visible=false);obs.forEach(o=>{if(o.m)o.m.visible=false})}
-function storyRestore(){story.on=false;stairOn=false;cityOff();storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
+// ================= STORY: PART ONE (chapters 1-3, in the city) =================
+// Each chapter: a cutscene (orbiting camera with text), then stages.
+// Stage types: clear (defeat n zombies), reach (get to a point), hold (stay in a zone for secs), boss.
+function sh(text,d,ang){d=d*1.2;const r=36,x=Math.cos(ang)*r,z=Math.sin(ang)*r;return{d,text,from:[x,6,z],to:[Math.cos(ang+.35)*r*.96,5,Math.sin(ang+.35)*r*.96],look:[0,1.6,0]}}
+const CHAPTERS=[
+ {title:'Watchtower',shots:[
+   sh('HARROW VALLEY · DAY THREE',12,0),
+   sh('The radio in the watchtower has been silent since midnight.',16,.5),
+   sh('You wake with a pistol, one magazine, and a bruise you do not remember getting.',18,1.0),
+   sh('Below you the city makes sounds that might be people. People do not sound like that.',18,1.5),
+   sh('The last message on the radio was a woman’s voice. Dana Reyes, reactor control.',18,2.0),
+   sh('"Hold the ridge. We’re coming back for you."',14,2.5),
+   sh('Nobody came back. The evacuation convoy never reached the valley.',16,3.0),
+   sh('Three days ago the buses were supposed to leave. Then came the fever, then the silence, then the dead walking out of the hospital wing.',22,3.5),
+   sh('You climb down the watchtower stairs. The door at the bottom is barred from the outside.',18,4.0),
+   sh('Someone barred it to keep the dead in. Or to keep you here.',14,4.5),
+   sh('You go out anyway. Harrow Street is empty, except for the things that used to be your neighbours.',20,5.0),
+   sh('They turn when they hear you. Slowly, then not slowly at all.',14,5.5),
+   sh('Your hands know what to do before your head does.',14,0.25),
+   sh('Mill Road, the armoury, Sergeant Marcus Hale. He is the voice that answered you on the radio.',18,.75),
+   sh('Make it to the barricade on Mill Road. Someone has been building it for days.',16,1.25),
+   sh('Behind the barricade, a light. A voice from above: "Survivor! Clear the street, we’re covering you!"',20,1.75),
+   sh('The street sign for Harrow Street is tilted and sprayed with a word you can’t read in this light.',18,2.15),
+   sh('A car alarm goes off somewhere, then stops, as if whoever owned the car got bitten too.',20,2.55),
+   sh('A child’s shoe lies in the middle of the road. You step around it without looking at it.',22,2.95),
+   sh('The radio crackles on the old emergency band. Static, then once, a click like someone pressing a key.',18,3.35),
+   sh('The sky over the reactor is red-orange. Smoke from the cooling towers hangs low over Mill Road.',20,3.75),
+   sh('Only the plant uses that band. Dana Reyes is the only person you know who was still on it.',22,4.15),
+   sh('You remember her from a school trip. She showed you the control room through a glass wall and said the reactor was the safest building in the state.',18,4.55),
+   sh('She also said that if the reactor ever stopped being safe, the valley would have eight minutes.',20,4.95),
+   sh('Eight minutes is a long time when the dead are close.',22,5.35),
+   sh('A door opens on the left. A man in a torn security vest raises a shotgun, then lowers it.',18,5.75),
+   sh('“You’re not one of them,” he says. “Good. Keep moving toward the light.”',20,6.15),
+   sh('The light is a single floodlamp on a truck. Under it, a board covered in names.',22,6.55),
+   sh('Every name has a line through it except one. Yours is not on it. Beside it someone has written “maybe”.',18,6.95),
+   sh('Somebody here knows you. You have no idea who.',20,7.35)
+ ],stages:[
+   {t:'clear',n:280,label:'Hold Harrow Street. Clear the first wave.'},
+   {t:'reach',x:16,z:14,r:3.5,label:'Get to the barricade on Mill Road.'},
+   {t:'clear',n:380,label:'Hold the barricade until the wave breaks.'}
+ ]},
+ {title:'Harrow Street',shots:[
+   sh('HARROW STREET · NIGHT',12,0),
+   sh('Sergeant Marcus Hale hands you a rifle without asking if you can use it.',18,.5),
+   sh('The armoury is a school gym with sandbags and a generator that coughs every few minutes.',18,1.0),
+   sh('Twenty-two people are left. Most of them are children, or old.',16,1.5),
+   sh('The convoy was supposed to take them out. The buses left the depot on time.',16,2.0),
+   sh('Marcus says the buses turned off the highway at the Harrow exit. Nobody can explain why.',18,2.5),
+   sh('Dr. Ellis Park runs the clinic next door. She has two medics and almost no antibiotics.',18,3.0),
+   sh('The medics can pull you back if you go down. Not always. Never for free.',16,3.5),
+   sh('Ivy Chen, a technician from the reactor, is somewhere underground. The radio said so.',18,4.0),
+   sh('The horde is coming down Mill Road now. Hold the armoury until dawn.',16,4.5),
+   sh('Dawn is four hours away. The generator has less than one hour of fuel.',16,5.0),
+   sh('Go. Hold the line.',10,5.5),
+   sh('The gym smells of bleach, sweat and the sweet rot of wounds that have gone bad.',18,5.90),
+   sh('A boy named Tomas sits against the wall with a toy truck. He asks if the dead have families.',20,6.30),
+   sh('Marcus says he has no answer for that. He says it’s a question for after dawn.',22,6.70),
+   sh('Ellis Park shows you a map she has drawn on a whiteboard: the clinic, the school, the armoury and the old transit station.',18,7.10),
+   sh('She has circled the station in red and written one word beneath it: Ivy.',20,7.50),
+   sh('The first medic is named Priya. She stitches Marcus’s arm while she talks.',22,7.90),
+   sh('Priya says the medics learned their trade from a manual printed by the plant’s own safety office.',18,8.30),
+   sh('Nobody can bring back someone who is already gone. But they have pulled people back from the edge more than once.',20,8.70),
+   sh('Beside the map there is a second sheet: the route the buses were meant to take, marked in black ink.',22,9.10),
+   sh('The route ends at the bridge out of the valley. The bridge has been closed for a week.',18,9.50),
+   sh('Marcus asks how many magazines you have. You count them. It is not enough.',20,9.90),
+   sh('The generator coughs. The lights flicker. Outside a window breaks.',22,10.30),
+   sh('A lookout on the roof calls down that the horde has reached the school gate.',18,10.70),
+   sh('Everyone moves. The line forms again.',20,11.10)
+ ],stages:[
+   {t:'reach',x:-16,z:16,r:3.5,label:'Reach the armoury gate on Mill Road.'},
+   {t:'hold',x:-16,z:16,r:6,secs:900,label:'Hold the armoury until the generator is fixed.'},
+   {t:'clear',n:450,label:'Clear the rest of the horde.'}
+ ]},
+ {title:'The Armoury',shots:[
+   sh('THE ARMOURY · DAWN BREAKS LATE',12,0),
+   sh('The generator holds. The horde thins, then comes back in larger numbers.',18,.5),
+   sh('Ellis Park walks the line with a bag of pills and a bucket of water.',16,1.0),
+   sh('She tells you the clinic is full. Eleven people are bitten. Four of them will turn.',18,1.5),
+   sh('Marcus loads the last crate of shotgun shells onto a cart.',16,2.0),
+   sh('He tells you about the convoy: a man in a suit, a signed order, and a radio code he recognises.',20,2.5),
+   sh('The code belongs to the Director. Nobody has heard that name outside the plant.',18,3.0),
+   sh('Ivy Chen has sent a message through the tunnels. The coolant pumps are failing.',18,3.5),
+   sh('If the pumps fail, the reactor overheats. If the reactor overheats, the valley goes with it.',20,4.0),
+   sh('Something large is coming up Mill Road. You can hear its footsteps before you see it.',18,4.5),
+   sh('Hold the armoury. Then find Ivy in the tunnels.',14,5.0),
+   sh('The seal on a crate of ammunition is the state emergency office’s seal. It is the same seal on the evacuation order.',18,5.40),
+   sh('Ellis says the office signed the order, then changed the route. Nobody ever explained why.',20,5.80),
+   sh('Marcus shakes his head. “Somebody decided this valley could wait.”',22,6.20),
+   sh('Something is moving up Mill Road, knocking cars aside like a bulldozer.',18,6.60),
+   sh('It is bigger than a man. Its torso is split open and a shredded hospital gown hangs from its shoulders.',20,7.00),
+   sh('Marcus calls it the Warden, after the security chief at the old hospital. Nobody remembers why that name stuck.',22,7.40),
+   sh('You know it can be killed. You also know it will take everything you have left.',18,7.80),
+   sh('Ivy’s voice comes through the radio, breaking up: “Pumps three and four are down. I need a clean path to the switchgear.”',20,8.20),
+   sh('The switchgear is in the transit tunnel under Mill Road, and the tunnel is flooded to the knee.',22,8.60),
+   sh('Ellis asks how long before the reactor reaches critical. Ivy says hours, if you’re lucky. Less if you’re not.',18,9.00),
+   sh('Marcus gives you a flashlight and a hand on the shoulder. He doesn’t say goodbye. Neither do you.',20,9.40),
+   sh('The Warden is almost at the barricade. Hold the line one more time.',22,9.80),
+   sh('Dana’s voice returns, faint, on the reactor band: “If you can hear this, the Director is still in the control room. Don’t trust anyone who says the convoy was an accident.”',18,10.20),
+   sh('Then, silence. Stand. Shoot. Survive the morning.',20,10.60)
+ ],stages:[
+   {t:'hold',x:0,z:0,r:6,secs:900,label:'Hold the centre of the street while the horde pushes in.'},
+   {t:'boss',label:'A large zombie is coming up Mill Road. Kill it.'},
+   {t:'clear',n:500,label:'Clear the last of the wave.'}
+ ]}
+];
+function ringSpawns(){const a=[];for(let i=0;i<24;i++){const t=i/24*TAU;a.push([Math.cos(t)*44,Math.sin(t)*44])}return a}
+function makeMarker(x,z,r){const g=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.RingGeometry(r-.35,r,40),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,18,8,1,true),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.25}));beam.position.y=9;g.add(beam);
+  g.position.set(x,0,z);scene.add(g);return g}
+function clearMarkers(){(story.markers||[]).forEach(m=>scene.remove(m));story.markers=[]}
+function chStart(){const st=story,c=CHAPTERS[st.steps[st.stepI].i];
+  st.cleared=false;st.stage=0;st.chapter=c;st.spawns=ringSpawns();buildCity();clearMarkers();storySaveNow();
+  if(st.skipCut){st.skipCut=false;state='play';VM.visible=true;st.capEl.style.display='none';stageStart();return}
+  st.shots=c.shots;st.cutG.visible=false;st.boomG.visible=false;st.cut={i:0,t:0,shown:-1,enter:false};st.cutSkip=false;
+  state='cut';st.capEl.style.display='block';VM.visible=false;scene.fog=null;scene.background=new THREE.Color(0x000000);
+}
+function stageStart(){const st=story,c=st.chapter,g=c&&c.stages[st.stage];
+  if(!g){st.stepI++;if(st.steps[st.stepI]){chStart();return}storyWin();return}
+  clearMarkers();st.goal=g;st.holdT=0;st.spawnAcc=0;st.cleared=false;
+  banner(g.label);
+  if(g.t==='clear'){toSpawn=g.n;spawnT=.5}
+  else if(g.t==='reach'){toSpawn=0;st.markers.push(makeMarker(g.x,g.z,g.r));toSpawn=12;spawnT=1}
+  else if(g.t==='hold'){toSpawn=6;spawnT=1;st.markers.push(makeMarker(g.x,g.z,g.r))}
+  else if(g.t==='boss'){toSpawn=0;spawnBoss()}
+  storySaveNow();
+}
+function spawnBoss(){spawnZ();const z=zs[zs.length-1],sp=story.spawns[Math.floor(R()*story.spawns.length)];
+  z.p.set(sp[0],0,sp[1]);z.yaw=Math.atan2(-z.p.x,-z.p.z);z.hp=z.mhp=700;z.s=2;z.r=.9;z.o.g.scale.setScalar(2);banner('BOSS')}
+function nextStage(){story.stage++;stageStart()}
+function chTick(dt,alive){const st=story,g=st.goal;if(!g)return;
+  if(g.t==='clear'||g.t==='boss'){if(toSpawn===0&&alive===0)nextStage()}
+  else if(g.t==='reach'){if(Math.hypot(P.p.x-g.x,P.p.z-g.z)<g.r)nextStage()}
+  else if(g.t==='hold'){
+    if(Math.hypot(P.p.x-g.x,P.p.z-g.z)<g.r)st.holdT+=dt;
+    st.spawnAcc+=dt;if(st.spawnAcc>6&&alive<12){st.spawnAcc=0;toSpawn+=3}
+    if(st.holdT>=g.secs){nextStage()}
+  }
+  if(g.t==='reach'&&toSpawn===0&&alive===0&&Math.hypot(P.p.x-g.x,P.p.z-g.z)>=g.r){toSpawn=6;spawnT=1}
+}
+function storyWin(){storyClearSave();state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();
+  showEnd('<h1 style="margin:0;font:900 36px system-ui;color:#39e6c3">PART ONE COMPLETE</h1><p style="margin:0;max-width:520px">Chapters 1 to 3 are done. Chapter 4, Transit Dark, is not in this update yet.</p>')}
+
+function storyRestore(){story.on=false;stairOn=false;cityOff();clearMarkers();storyLim=ARENA-1;storyWalls.length=0;story.arenaHidden.forEach(o=>o.visible=true);story.arenaHidden=[];obs.forEach(o=>{if(o.m)o.m.visible=true});
  story.floorG.visible=story.lotG.visible=story.cutG.visible=false;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;
  if(story.capEl){story.capEl.style.display='none';story.endEl.style.display='none'}}
 
@@ -770,7 +914,7 @@ function storyMenu(){storyRestore();$('ov').style.display='flex';$('msg').textCo
 
 function storyBegin(resume){if(mp.role)return;if(!resume)storyClearSave();AC=AC||new(window.AudioContext||window.webkitAudioContext)();
  storyRestore();storyHide();story.on=true;storyLim=200;
- story.steps=[8,7,6,5,4,3,2,1].map(n=>({t:'floor',n})).concat([{t:'door'},{t:'lot'}]);
+ story.steps=CHAPTERS.map((c,i)=>({t:'ch',i}));
  story.stepI=0;story.card=false;story.t0=0;story.nextT=0;story.cutSkip=false;story.boomT=-1;story.flash=0;story.lotBuilt=false;
  story.floorG.visible=false;story.lotG.visible=false;story.cutG.visible=true;story.boomG.visible=false;
  resetWorkers();
@@ -778,9 +922,9 @@ function storyBegin(resume){if(mp.role)return;if(!resume)storyClearSave();AC=AC|
  reset();toSpawn=0;
  VM.visible=false;scene.fog=null;scene.background=new THREE.Color(0x000000);
  story.capEl.style.display='block';story.endEl.style.display='none';$('ov').style.display='none';
- const sv=resume?storyLoad():null;if(sv&&sv.stepI>=0&&sv.stepI<story.steps.length){story.cutG.visible=false;story.capEl.style.display='none';VM.visible=true;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);state='play';story.stepI=sv.stepI;startStep()}else{state='cut'}renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()}
+ const sv=resume?storyLoad():null;if(sv&&sv.stepI>=0&&sv.stepI<story.steps.length){story.cutG.visible=false;story.capEl.style.display='none';VM.visible=true;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);story.skipCut=true;story.stepI=sv.stepI;startStep()}else{story.skipCut=false;startStep()}renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()}
 
-function endCut(){story.cutG.visible=false;story.capEl.style.display='none';story.flashEl.style.opacity=0;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;state='play';story.cutSkip=false;story.stepI=0;startStep()}
+function endCut(){story.cutG.visible=false;story.capEl.style.display='none';story.flashEl.style.opacity=0;scene.fog=storyFog;scene.background=new THREE.Color(0x0a0d14);VM.visible=true;state='play';story.cutSkip=false;stageStart()}
 
 function cutTick(dt){const c=story.cut;if(story.cutSkip){endCut();return}
  c.t+=dt;let s=story.shots[c.i];
@@ -805,7 +949,7 @@ const STORY_KEY='dw_story_v1';
 function storySaveNow(){try{localStorage.setItem(STORY_KEY,JSON.stringify({stepI:story.stepI,t:Date.now()}))}catch(e){}}
 function storyLoad(){try{return JSON.parse(localStorage.getItem(STORY_KEY))}catch(e){return null}}
 function storyClearSave(){try{localStorage.removeItem(STORY_KEY)}catch(e){}}
-function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;stairOn=false;storySaveNow();
+function startStep(){const st=story,s=st.steps[st.stepI];if(s&&s.t==='ch'){chStart();return}st.cleared=false;stairOn=false;storySaveNow();
  if(s.t==='floor'){buildFloor(s.n);wave=9-s.n;P.p.set(-10,0,-10);P.v.set(0,0,0);toSpawn=36;spawnT=1.5;banner('FLOOR '+s.n)}
  else if(s.t==='door'){wave=8;toSpawn=40;spawnT=2;st.spawns=[];for(let i=0;i<16;i++)st.spawns.push([rnd(-8,8),-11]);banner('HOLD THE FRONT DOOR')}
  else if(s.t==='lot'){buildLot();wave=8;toSpawn=60;spawnT=2.5;P.p.set(0,0,-16.5);P.v.set(0,0,0);st.lotBuilt=true;banner('PARKING LOT · FIND THE KEYCARD')}
@@ -814,6 +958,7 @@ function startStep(){const st=story,s=st.steps[st.stepI];st.cleared=false;stairO
 function storyTick(dt,alive){const st=story;st.t0+=dt;
  if(toSpawn>0){spawnT-=dt;if(spawnT<=0&&alive<14){spawnZ();const z=zs[zs.length-1];const sp=st.spawns[Math.floor(R()*st.spawns.length)];z.p.set(sp[0]+(R()-.5)*2,0,sp[1]+(R()-.5)*2);z.yaw=Math.atan2(-z.p.x,-z.p.z);toSpawn--;spawnT=.7}}
  const s=st.steps[st.stepI];if(!s)return;
+ if(s.t==='ch'){if(state==='play')chTick(dt,alive);return}
  if(!st.cleared&&toSpawn===0&&alive===0){st.cleared=true;
   if(s.t==='floor'){if(s.n>1){banner('STAIRS UNLOCKED · GO DOWN');if(st.stairM)st.stairM.material.color.set(0x39e6c3)}else{banner('FLOOR CLEAR · THE FRONT DOOR');st.nextT=2.5}}
   else if(s.t==='door'){banner('THE DOOR IS OPEN');st.nextT=2.5}

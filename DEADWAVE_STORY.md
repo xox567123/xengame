@@ -52,3 +52,9 @@ restarts at the current chapter. Clearing site data erases it.
 
 ## Medics
 When you die, a medic revives you with 30% chance, once per life.
+
+## Status
+- **Part One (chapters 1-3) is in the game.** It runs in the city, with about 30 minutes of cutscenes.
+- Gameplay for chapters 1-3 is set to about 3 hours by kill counts and hold timers. This is an estimate and needs a playtest to tune.
+- Chapter 4 (Transit Dark) and chapters 5-12 are not built yet.
+- Save is in the browser: each chapter saves on start, and Continue resumes at the current chapter, skipping its cutscene.

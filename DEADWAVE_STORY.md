@@ -56,6 +56,6 @@ When you die, a medic revives you with 30% chance, once per life.
 ## Status
 - **All 12 chapters are in the game**, running in the city.
 - Cutscenes total about 91 minutes (1 hour 30 minutes), with 30 shots per chapter at the 1.2x pacing.
-- Gameplay is set by kill counts and hold timers: about 7,460 zombies across clear stages and 2 hours of holds, plus reach and boss stages. Total play time depends on how fast zombies go down, so this needs a playtest to tune toward the 10-hour target.
+- Gameplay is set by kill counts and hold timers: about 11,200 zombies across clear stages (50% more than the first pass) and 15-minute holds, plus reach and boss stages. Total play time depends on how fast zombies go down, so this needs a playtest to tune toward the 10-hour target.
 - Save is in the browser: each chapter saves on start, and Continue resumes at the current chapter, skipping its cutscene.
-- The city is still the same size. A bigger map is a separate pass.
+- The city is now 6x6 blocks (36 buildings), up from 4x4. Zombies spawn on a ring outside it, and the player can walk the whole area. It is still smaller than Vice Streets; a further expansion needs a separate pass.

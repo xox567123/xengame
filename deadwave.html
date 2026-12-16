@@ -475,9 +475,10 @@ for(let i=0;i<th.length;i++){const[a,b]=th[i],f=(1-i/th.length);trP.set([a.x,a.y
 trG.setDrawRange(0,Math.max(0,(th.length-1)*6));trG.attributes.position.needsUpdate=trG.attributes.color.needsUpdate=true}
 
 // update
+let dwMod=null; // today's wave modifier, set by the modifier code below
 function update(dt){time+=dt;const f=new V(Math.sin(yaw),0,Math.cos(yaw)),rt=new V(-Math.cos(yaw),0,Math.sin(yaw));
 spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-dt*1.5);
-let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run&&aimK<.2?10*(1+.15*(dwPerks.sprint||0)):7)*(spinT>0?.6:1)*(weapon===4?1.1:1)*(1-.4*aimK)*(dwMod.id==='slick'?.8:1);
+let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run&&aimK<.2?10*(1+.15*(dwPerks.sprint||0)):7)*(spinT>0?.6:1)*(weapon===4?1.1:1)*(1-.4*aimK)*(dwMod&&dwMod.id==='slick'?.8:1);
 if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=groundAt(P.p.x,P.p.z)+.001)P.v.y=9.5;
 const vy0=P.v.y;move(P,dt,wx,wz,spinT<SPIN*.7,.45);const air=P.p.y>.001;
 if(wasAir&&!air){landA=clamp(-vy0/14);landT=.35;S.step()}wasAir=air;
@@ -879,7 +880,7 @@ const DW_MODS=[
   {id:'swarm',name:'Swarm',desc:'Half again as many zombies this wave.',w:1},
   {id:'slick',name:'Slick Ground',desc:'You move 20% slower this wave.',w:1}
 ];
-let dwMod=DW_MODS[0];
+dwMod=DW_MODS[0];
 function rollMod(){
   if(wave%5===0){dwMod=DW_MODS[0];return}
   if(R()<.5){dwMod=DW_DAILY_MOD;return}
